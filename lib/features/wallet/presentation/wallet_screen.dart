@@ -4,19 +4,316 @@ import 'package:flutter/material.dart';
 class WalletScreen extends StatelessWidget {
   const WalletScreen({super.key});
 
+  static const Color background = Color(0xff090711);
+  static const Color purple = Color(0xff8B5CF6);
+  static const Color gold = Color(0xffFFD166);
+  static const Color surface = Color(0xff171225);
+
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: Color(0xff090711),
-      body: Center(
-        child: Text(
-          'RAYID WALLET',
+    return Scaffold(
+      backgroundColor: background,
+      appBar: AppBar(
+        backgroundColor: background,
+        elevation: 0,
+        centerTitle: true,
+        title: const Text(
+          'المحفظة',
           style: TextStyle(
-            color: Color(0xffFFD166),
-            fontSize: 22,
+            color: gold,
+            fontSize: 23,
             fontWeight: FontWeight.bold,
           ),
         ),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildHeader(),
+            const SizedBox(height: 22),
+
+            _buildBalanceCard(
+              title: 'النقاط المجانية',
+              balance: '0',
+              description: 'تُكتسب من الإعلانات والمهام والألعاب',
+              icon: Icons.stars_rounded,
+              color: Colors.lightBlueAccent,
+            ),
+
+            const SizedBox(height: 16),
+
+            _buildBalanceCard(
+              title: 'النقاط المدفوعة',
+              balance: '0',
+              description: 'تُشترى بالمال وتُستخدم للهدايا والمزايا',
+              icon: Icons.diamond_rounded,
+              color: gold,
+            ),
+
+            const SizedBox(height: 16),
+
+            _buildBalanceCard(
+              title: 'أرباح صُنّاع المحتوى',
+              balance: '0.00',
+              description: 'أرباحك من الهدايا المستلمة',
+              icon: Icons.account_balance_wallet_rounded,
+              color: Colors.greenAccent,
+              suffix: 'USD',
+            ),
+
+            const SizedBox(height: 24),
+
+            const Text(
+              'إدارة المحفظة',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 19,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 14),
+
+            _buildActionButton(
+              icon: Icons.add_circle_outline,
+              title: 'شراء النقاط المدفوعة',
+              subtitle: 'اشحن رصيدك واستمتع بالمزايا',
+            ),
+
+            const SizedBox(height: 12),
+
+            _buildActionButton(
+              icon: Icons.card_giftcard,
+              title: 'سجل الهدايا',
+              subtitle: 'تابع الهدايا التي أرسلتها واستلمتها',
+            ),
+
+            const SizedBox(height: 12),
+
+            _buildActionButton(
+              icon: Icons.payments_outlined,
+              title: 'سحب الأرباح',
+              subtitle: 'إدارة أرباحك وطلبات السحب',
+            ),
+
+            const SizedBox(height: 12),
+
+            _buildActionButton(
+              icon: Icons.history,
+              title: 'سجل المعاملات',
+              subtitle: 'راجع جميع عمليات المحفظة',
+            ),
+
+            const SizedBox(height: 28),
+
+            const Center(
+              child: Text(
+                'RAYID PAY',
+                style: TextStyle(
+                  color: Colors.white30,
+                  fontSize: 13,
+                  letterSpacing: 2,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [
+            Color(0xff302052),
+            Color(0xff171225),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: purple.withOpacity(0.5),
+        ),
+      ),
+      child: const Column(
+        children: [
+          Icon(
+            Icons.account_balance_wallet_rounded,
+            color: gold,
+            size: 42,
+          ),
+          SizedBox(height: 12),
+          Text(
+            'محفظتك في RAYID',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          SizedBox(height: 6),
+          Text(
+            'إدارة نقاطك وأرباحك من مكان واحد',
+            style: TextStyle(
+              color: Colors.white60,
+              fontSize: 13,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBalanceCard({
+    required String title,
+    required String balance,
+    required String description,
+    required IconData icon,
+    required Color color,
+    String? suffix,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: color.withOpacity(0.35),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Icon(
+              icon,
+              color: color,
+              size: 28,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Text(
+                      balance,
+                      style: TextStyle(
+                        color: color,
+                        fontSize: 25,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    if (suffix != null) ...[
+                      const SizedBox(width: 7),
+                      Text(
+                        suffix,
+                        style: const TextStyle(
+                          color: Colors.white54,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ] else ...[
+                      const SizedBox(width: 7),
+                      Text(
+                        'نقطة',
+                        style: TextStyle(
+                          color: color,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  description,
+                  style: const TextStyle(
+                    color: Colors.white38,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActionButton({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 17,
+      ),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: Colors.white10,
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            color: gold,
+            size: 25,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    color: Colors.white38,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Icon(
+            Icons.arrow_forward_ios_rounded,
+            color: Colors.white38,
+            size: 15,
+          ),
+        ],
       ),
     );
   }
