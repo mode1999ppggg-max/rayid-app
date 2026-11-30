@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'purchase_points_screen.dart';
 
 class WalletScreen extends StatelessWidget {
   const WalletScreen({super.key});
@@ -77,33 +78,55 @@ class WalletScreen extends StatelessWidget {
             const SizedBox(height: 14),
 
             _buildActionButton(
+              context: context,
               icon: Icons.add_circle_outline,
               title: 'شراء النقاط المدفوعة',
               subtitle: 'اشحن رصيدك واستمتع بالمزايا',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        const PurchasePointsScreen(),
+                  ),
+                );
+              },
             ),
 
             const SizedBox(height: 12),
 
             _buildActionButton(
+              context: context,
               icon: Icons.card_giftcard,
               title: 'سجل الهدايا',
               subtitle: 'تابع الهدايا التي أرسلتها واستلمتها',
+              onTap: () {
+                _showComingSoon(context);
+              },
             ),
 
             const SizedBox(height: 12),
 
             _buildActionButton(
+              context: context,
               icon: Icons.payments_outlined,
               title: 'سحب الأرباح',
               subtitle: 'إدارة أرباحك وطلبات السحب',
+              onTap: () {
+                _showComingSoon(context);
+              },
             ),
 
             const SizedBox(height: 12),
 
             _buildActionButton(
+              context: context,
               icon: Icons.history,
               title: 'سجل المعاملات',
               subtitle: 'راجع جميع عمليات المحفظة',
+              onTap: () {
+                _showComingSoon(context);
+              },
             ),
 
             const SizedBox(height: 28),
@@ -120,6 +143,14 @@ class WalletScreen extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  void _showComingSoon(BuildContext context) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('هذه الخدمة قيد التطوير'),
       ),
     );
   }
@@ -261,59 +292,68 @@ class WalletScreen extends StatelessWidget {
   }
 
   Widget _buildActionButton({
+    required BuildContext context,
     required IconData icon,
     required String title,
     required String subtitle,
+    required VoidCallback onTap,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 17,
-      ),
-      decoration: BoxDecoration(
-        color: surface,
+    return Material(
+      color: surface,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: Colors.white10,
-        ),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            icon,
-            color: gold,
-            size: 25,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 17,
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    color: Colors.white38,
-                    fontSize: 11,
-                  ),
-                ),
-              ],
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: Colors.white10,
             ),
           ),
-          const Icon(
-            Icons.arrow_forward_ios_rounded,
-            color: Colors.white38,
-            size: 15,
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                color: gold,
+                size: 25,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: Colors.white38,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.arrow_forward_ios_rounded,
+                color: Colors.white38,
+                size: 15,
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
