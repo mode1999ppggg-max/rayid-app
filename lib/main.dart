@@ -2381,9 +2381,10 @@ class _Roblox3DPlatformerGameScreenState extends State<Roblox3DPlatformerGameScr
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
-    String lang = userModel.currentLanguage;
+
   @override
   Widget build(BuildContext context) {
+    String lang = userModel.currentLanguage;
 
     return AnimatedBuilder(
       animation: userModel,
