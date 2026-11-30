@@ -2305,10 +2305,86 @@ class _Roblox3DPlatformerGameScreenState extends State<Roblox3DPlatformerGameScr
               ),
             ),
           ),
+  
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            color: const Color(0xff080C0B),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xff121816),
+                        foregroundColor: const Color(0xff00E5FF),
+                        minimumSize: const Size(60, 52),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: const BorderSide(
+                            color: Color(0xff00E5FF),
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                      onPressed: () => _movePlayer(-20.0),
+                      child: const Icon(Icons.arrow_back, size: 26),
+                    ),
+                    const SizedBox(width: 12),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xff121816),
+                        foregroundColor: const Color(0xff00E5FF),
+                        minimumSize: const Size(60, 52),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: const BorderSide(
+                            color: Color(0xff00E5FF),
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                      onPressed: () => _movePlayer(20.0),
+                      child: const Icon(Icons.arrow_forward, size: 26),
+                    ),
+                  ],
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xff00E676),
+                    foregroundColor: Colors.black,
+                    minimumSize: const Size(130, 52),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    elevation: 8,
+                    shadowColor: const Color(0xff00E676),
+                  ),
+                  onPressed: _jumpPlayer,
+                  child: const Text(
+                    'JUMP! 🚀',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 15,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
   @override
   Widget build(BuildContext context) {
-                  
-    String lang = userModel.currentLanguage;
+
     return AnimatedBuilder(
       animation: userModel,
       builder: (context, child) {
