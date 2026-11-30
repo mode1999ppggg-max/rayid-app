@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'purchase_points_screen.dart';
 import 'gift_history_screen.dart';
+import 'transaction_history_screen.dart';
 
 class WalletScreen extends StatelessWidget {
   const WalletScreen({super.key});
@@ -132,7 +133,13 @@ class WalletScreen extends StatelessWidget {
               title: 'سجل المعاملات',
               subtitle: 'راجع جميع عمليات المحفظة',
               onTap: () {
-                _showComingSoon(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        const TransactionHistoryScreen(),
+                  ),
+                );
               },
             ),
 
