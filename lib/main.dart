@@ -14,6 +14,7 @@ import 'core/localization/app_strings.dart';
 import 'features/games/virtual_world/presentation/widgets/cyber_grid_painter.dart';
 import 'features/games/presentation/screens/games_screen.dart';
 import 'features/ads_rewards/presentation/ads_rewards_screen.dart';
+import 'features/wallet/presentation/wallet_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
