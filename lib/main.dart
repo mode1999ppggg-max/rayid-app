@@ -1348,23 +1348,26 @@ class MainNavigationHubState extends State<MainNavigationHub> {
   Widget build(BuildContext context) {
     String lang = userModel.currentLanguage;
 
-    final List<Widget> pages = [
-      const HomeScreen(),
-      AdsRewardsScreen(lang: lang),
-      const WalletScreen(),
-      GamesScreen(lang: lang),
-      ChatScreen(userModel: userModel),
-      SettingsScreen(
-  userModel: userModel,
-  onEditProfile: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const EditProfileScreen(),
-      ),
-    );
-  },
-),
+    
+final List<Widget> pages = [
+  const HomeScreen(),
+  AdsRewardsScreen(lang: lang),
+  const WalletScreen(),
+  GamesScreen(lang: lang),
+  ChatScreen(userModel: userModel),
+  SettingsScreen(
+    userModel: userModel,
+    onEditProfile: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const EditProfileScreen(),
+        ),
+      );
+    },
+  ),
+];
+
     return Scaffold(
       body: pages[_currentIndex],
       bottomNavigationBar: Container(
