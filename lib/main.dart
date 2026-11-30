@@ -1354,9 +1354,17 @@ class MainNavigationHubState extends State<MainNavigationHub> {
       const WalletScreen(),
       GamesScreen(lang: lang),
       ChatScreen(userModel: userModel),
-      const SettingsScreen(),
-    ];
-
+      SettingsScreen(
+  userModel: userModel,
+  onEditProfile: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const EditProfileScreen(),
+      ),
+    );
+  },
+),
     return Scaffold(
       body: pages[_currentIndex],
       bottomNavigationBar: Container(
