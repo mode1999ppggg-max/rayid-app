@@ -1352,7 +1352,7 @@ class MainNavigationHubState extends State<MainNavigationHub> {
       AdsRewardsScreen(lang: lang),
       const WalletScreen(),
       GamesScreen(lang: lang),
-      const ChatScreen(),
+      ChatScreen(userModel: userModel),
       const SettingsScreen(),
     ];
 
