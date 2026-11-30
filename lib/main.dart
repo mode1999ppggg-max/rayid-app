@@ -2305,7 +2305,7 @@ class _Roblox3DPlatformerGameScreenState extends State<Roblox3DPlatformerGameScr
               ),
             ),
           ),
-  
+          ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             color: const Color(0xff080C0B),
@@ -2381,7 +2381,7 @@ class _Roblox3DPlatformerGameScreenState extends State<Roblox3DPlatformerGameScr
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
-
+    String lang = userModel.currentLanguage;
   @override
   Widget build(BuildContext context) {
 
