@@ -18,6 +18,7 @@ import 'features/wallet/presentation/wallet_screen.dart';
 import 'features/chat/presentation/chat_screen.dart';
 import 'features/settings/presentation/settings_screen.dart';
 import 'features/home/presentation/home_screen.dart';
+import 'features/profile/presentation/edit_profile_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
