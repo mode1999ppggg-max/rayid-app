@@ -17,6 +17,7 @@ import 'features/ads_rewards/presentation/ads_rewards_screen.dart';
 import 'features/wallet/presentation/wallet_screen.dart';
 import 'features/chat/presentation/chat_screen.dart';
 import 'features/settings/presentation/settings_screen.dart';
+import 'features/home/presentation/home_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -1350,7 +1351,7 @@ class MainNavigationHubState extends State<MainNavigationHub> {
 
     
 final List<Widget> pages = [
-  const HomeScreen(),
+  HomeScreen(userModel: userModel),
   AdsRewardsScreen(lang: lang),
   const WalletScreen(),
   GamesScreen(lang: lang),
