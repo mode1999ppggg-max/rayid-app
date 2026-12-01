@@ -81,7 +81,7 @@ colorScheme: const ColorScheme.dark(
           
         home: userModel.isLoggedIn
     ? MainNavigationHub(userModel: userModel)
-    : const AuthWrapperScreen(),
+    : AuthWrapperScreen(userModel: userModel),
         );
       },
     );
