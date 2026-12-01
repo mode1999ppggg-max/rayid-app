@@ -7,17 +7,19 @@ import '../localization/app_strings.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/ads_rewards/presentation/ads_rewards_screen.dart';
 import '../../features/wallet/presentation/wallet_screen.dart';
-import '../../features/games/presentation/games_screen.dart';
+import '../../features/games/presentation/screens/games_screen.dart';
 import '../../features/chat/presentation/chat_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
 
 class MainNavigationHub extends StatefulWidget {
   final int initialIndex;
+  final UserAppModel userModel;
 
   const MainNavigationHub({
     super.key,
     this.initialIndex = 0,
+    required this.userModel,
   });
 
   @override
@@ -35,7 +37,8 @@ class MainNavigationHubState extends State<MainNavigationHub> {
 
   @override
   Widget build(BuildContext context) {
-    String lang = userModel.currentLanguage;
+    final userModel = widget.userModel;
+    final String lang = userModel.currentLanguage;
 
     final List<Widget> pages = [
       HomeScreen(userModel: userModel),
@@ -112,4 +115,3 @@ class MainNavigationHubState extends State<MainNavigationHub> {
     );
   }
 }
-
