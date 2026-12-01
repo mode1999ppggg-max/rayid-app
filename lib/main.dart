@@ -2,25 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_storage/firebase_storage.dart';
+
 import 'package:http/http.dart' as http;
 import 'dart:io';
 import 'dart:convert';
 import 'dart:async';
 import 'dart:math';
-import 'package:image_picker/image_picker.dart';
-import 'package:image_cropper/image_cropper.dart';
+
 import 'core/localization/app_strings.dart';
 import 'core/models/user_app_model.dart';
 import 'core/navigation/main_navigation_hub.dart';
-import 'features/games/virtual_world/presentation/widgets/cyber_grid_painter.dart';
+
 import 'features/games/presentation/screens/games_screen.dart';
-import 'features/ads_rewards/presentation/ads_rewards_screen.dart';
-import 'features/wallet/presentation/wallet_screen.dart';
-import 'features/chat/presentation/chat_screen.dart';
-import 'features/settings/presentation/settings_screen.dart';
-import 'features/home/presentation/home_screen.dart';
-import 'features/profile/presentation/edit_profile_screen.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
