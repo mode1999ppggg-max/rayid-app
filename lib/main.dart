@@ -2,22 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-
 import 'package:http/http.dart' as http;
 import 'dart:io';
 import 'dart:convert';
 import 'dart:async';
 import 'dart:math';
-
 import 'core/localization/app_strings.dart';
 import 'core/models/user_app_model.dart';
 import 'core/navigation/main_navigation_hub.dart';
-
-import 'features/games/presentation/screens/games_screen.dart';
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
   try {
     await Firebase.initializeApp(
   options: const FirebaseOptions(
