@@ -1363,7 +1363,7 @@ final List<Widget> pages = [
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (context) => const EditProfileScreen(),
+        builder: (context) => EditProfileScreen(userModel: userModel),
         ),
       );
     },
