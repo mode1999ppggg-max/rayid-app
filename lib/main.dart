@@ -10,6 +10,7 @@ import 'dart:math';
 import 'core/localization/app_strings.dart';
 import 'core/models/user_app_model.dart';
 import 'core/navigation/main_navigation_hub.dart';
+import 'features/auth/presentation/auth_wrapper_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
