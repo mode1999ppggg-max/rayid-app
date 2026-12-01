@@ -90,7 +90,9 @@ colorScheme: const ColorScheme.dark(
 
             ),
           
-          home: userModel.isLoggedIn ? const MainNavigationHub() : const AuthWrapperScreen(),
+        home: userModel.isLoggedIn
+    ? MainNavigationHub(userModel: userModel)
+    : const AuthWrapperScreen(),
         );
       },
     );
