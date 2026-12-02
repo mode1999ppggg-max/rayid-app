@@ -8,7 +8,46 @@ const crypto = require("crypto");
 const { initializeApp, cert, getApps } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
+// التحقق من هوية المستخدم عبر Firebase
+async function requireFirebaseAuth(req, res, next) {
+  const authorization = req.get("Authorization") || "";
+  const match = authorization.match(/^Bearer\s+([^\s]+)$/i);
 
+  if (!match) {
+    return res.status(401).json({
+      success: false,
+      message: "يجب تسجيل الدخول أولاً"
+    });
+  }
+
+  try {
+    const decodedToken = await auth.verifyIdToken(match[1], true);
+
+    req.user = {
+      uid: decodedToken.uid,
+      email: decodedToken.email || null
+    };
+
+    return next();
+  } catch (error) {
+    const invalidTokenErrors = [
+      "auth/id-token-expired",
+      "auth/id-token-revoked",
+      "auth/invalid-id-token",
+      "auth/argument-error",
+      "auth/user-disabled"
+    ];
+
+    if (invalidTokenErrors.includes(error.code)) {
+      return res.status(401).json({
+        success: false,
+        message: "جلسة الدخول غير صالحة. سجل الدخول مجدداً"
+      });
+    }
+
+    return next(error);
+  }
+}
 const app = express();
 
 app.disable("x-powered-by");
