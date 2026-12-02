@@ -75,3 +75,13 @@ colorScheme: const ColorScheme.dark(
   primary: Color(0xff8B5CF6),
   secondary: Color(0xffFFD166),
   surface: Color(0xff171225),
+),
+),
+home: userModel.isLoggedIn
+    ? MainNavigationHub(userModel: userModel)
+    : AuthWrapperScreen(userModel: userModel),
+);
+},
+);
+}
+}
