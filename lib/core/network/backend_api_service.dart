@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -7,51 +8,86 @@ class BackendApiService {
   static const String baseUrl =
       'https://site--rayid-pay-backend--ty622yc4dpnn.code.run';
 
+  static const Duration requestTimeout = Duration(seconds: 15);
+
   static Future<Map<String, dynamic>> post({
     required String endpoint,
     required Map<String, dynamic> body,
   }) async {
+    if (!endpoint.startsWith('/') ||
+        endpoint.startsWith('//') ||
+        endpoint.contains('://') ||
+        endpoint.contains('..') ||
+        endpoint.contains('?') ||
+        endpoint.contains('#')) {
+      throw ArgumentError('مسار الطلب غير صالح');
+    }
+
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) {
       throw Exception('يجب تسجيل الدخول أولاً');
     }
 
-    final idToken = await user.getIdToken();
+    final String? idToken;
+
+    try {
+      idToken = await user.getIdToken();
+    } catch (_) {
+      throw Exception('تعذر التحقق من هوية المستخدم');
+    }
 
     if (idToken == null || idToken.isEmpty) {
       throw Exception('تعذر التحقق من هوية المستخدم');
     }
 
-    final response = await http.post(
-      Uri.parse('$baseUrl$endpoint'),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $idToken',
-      },
-      body: jsonEncode(body),
-    );
-
-    final dynamic decoded;
+    final Uri uri = Uri.parse('$baseUrl$endpoint');
 
     try {
-      decoded = jsonDecode(response.body);
-    } catch (_) {
-      throw Exception('استجابة غير صالحة من الخادم');
-    }
+      final response = await http
+          .post(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $idToken',
+            },
+            body: jsonEncode(body),
+          )
+          .timeout(requestTimeout);
 
-    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final dynamic decoded;
+
+      try {
+        decoded = jsonDecode(response.body);
+      } on FormatException {
+        throw Exception('استجابة غير صالحة من الخادم');
+      }
+
+      if (decoded is! Map<String, dynamic>) {
+        throw Exception('صيغة بيانات الخادم غير صحيحة');
+      }
+
+      if (response.statusCode < 200 ||
+          response.statusCode >= 300) {
+        final message = decoded['message'];
+
+        throw Exception(
+          message is String && message.isNotEmpty
+              ? message
+              : 'فشل تنفيذ الطلب',
+        );
+      }
+
+      return decoded;
+    } on TimeoutException {
       throw Exception(
-        decoded is Map<String, dynamic>
-            ? decoded['message'] ?? 'فشل تنفيذ الطلب'
-            : 'فشل تنفيذ الطلب',
+        'انتهت مهلة الاتصال بالخادم. حاول مرة أخرى',
+      );
+    } on http.ClientException {
+      throw Exception(
+        'تعذر الاتصال بالخادم. تحقق من الإنترنت',
       );
     }
-
-    if (decoded is! Map<String, dynamic>) {
-      throw Exception('صيغة بيانات الخادم غير صحيحة');
-    }
-
-    return decoded;
   }
 }
