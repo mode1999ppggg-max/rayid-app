@@ -182,6 +182,20 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Install Android NDK
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ -z "$SDK_ROOT" ]; then
+            echo "Android SDK path not found"
+            exit 1
+          fi
+
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses
+          rm -rf "$SDK_ROOT/ndk/27.0.12077973"
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.0.12077973"
+
+          test -f "$SDK_ROOT/ndk/27.0.12077973/source.properties"
+
       - name: Verify Firebase Android Configuration
         run: |
           cd android
