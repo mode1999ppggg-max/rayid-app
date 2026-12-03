@@ -16,11 +16,10 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String lang = userModel.currentLanguage;
-
     return AnimatedBuilder(
       animation: userModel,
       builder: (context, child) {
+   final String lang = userModel.currentLanguage;  
         return Scaffold(
           appBar: AppBar(
             title: Text(AppStrings.get(lang, 'settings')),
