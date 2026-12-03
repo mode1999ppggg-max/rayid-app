@@ -590,7 +590,60 @@ app.post(
     }
   })
 );
+// قراءة أرصدة المحفظة للمستخدم المسجل فقط
+app.post(
+  "/wallet",
+  requireFirebaseAuth,
+  asyncRoute(async (req, res) => {
+    res.set(
+      "Cache-Control",
+      "no-store, no-cache, must-revalidate, private"
+    );
 
+    const walletRef = db
+      .collection("walletAccounts")
+      .doc(req.user.uid);
+
+    const snapshot = await walletRef.get();
+
+    if (!snapshot.exists) {
+      return res.status(200).json({
+        success: true,
+        freePoints: 0,
+        premiumPoints: 0,
+        creatorEarningsCents: 0,
+        earningsCurrency: "USD"
+      });
+    }
+
+    const wallet = snapshot.data();
+
+    const balances = {
+      freePoints: wallet.freePoints,
+      premiumPoints: wallet.premiumPoints,
+      creatorEarningsCents: wallet.creatorEarningsCents
+    };
+
+    for (const value of Object.values(balances)) {
+      if (!Number.isSafeInteger(value) || value < 0) {
+        throw httpError(500, "بيانات رصيد المحفظة غير صالحة");
+      }
+    }
+
+    if (
+      wallet.earningsCurrency !== "USD" ||
+      wallet.schemaVersion !== 1
+    ) {
+      throw httpError(500, "إعدادات المحفظة غير متوافقة");
+    }
+
+    return res.status(200).json({
+      success: true,
+      ...balances,
+      earningsCurrency: wallet.earningsCurrency
+    });
+  })
+);
 // المسارات غير الموجودة
 app.use((req, res) => {
   res.status(404).json({
