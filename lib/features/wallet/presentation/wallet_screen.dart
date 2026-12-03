@@ -1,17 +1,59 @@
 
 import 'package:flutter/material.dart';
+import '../../../core/network/backend_api_service.dart';
 import 'purchase_points_screen.dart';
 import 'gift_history_screen.dart';
 import 'transaction_history_screen.dart';
 
-class WalletScreen extends StatelessWidget {
+class WalletScreen extends StatefulWidget {
   const WalletScreen({super.key});
 
+  @override
+  State<WalletScreen> createState() => _WalletScreenState();
+}
+
+class _WalletScreenState extends State<WalletScreen> {
   static const Color background = Color(0xff090711);
   static const Color purple = Color(0xff8B5CF6);
   static const Color gold = Color(0xffFFD166);
   static const Color surface = Color(0xff171225);
+int freePoints = 0;
+int premiumPoints = 0;
+int creatorEarningsCents = 0;
 
+bool isLoading = true;
+String? walletError;
+Future<void> loadWallet() async {
+  try {
+    final response = await BackendApiService.post(
+      endpoint: '/wallet',
+      body: {},
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      freePoints = response['freePoints'] as int;
+      premiumPoints = response['premiumPoints'] as int;
+      creatorEarningsCents =
+          response['creatorEarningsCents'] as int;
+      isLoading = false;
+      walletError = null;
+    });
+  } catch (e) {
+    if (!mounted) return;
+
+    setState(() {
+      isLoading = false;
+      walletError = 'تعذر تحميل المحفظة';
+    });
+  }
+}
+@override
+void initState() {
+  super.initState();
+  loadWallet();
+}
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -59,7 +101,7 @@ class WalletScreen extends StatelessWidget {
 
             _buildBalanceCard(
               title: 'أرباح صُنّاع المحتوى',
-              balance: '0.00',
+              balance: (creatorEarningsCents / 100).toStringAsFixed(2),
               description: 'أرباحك من الهدايا المستلمة',
               icon: Icons.account_balance_wallet_rounded,
               color: Colors.greenAccent,
