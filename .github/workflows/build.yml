@@ -29,7 +29,11 @@ jobs:
           cd functions
           npm install
           node --check index.js
-
+      - name: Audit Functions Dependencies
+        run: |
+          cd functions
+          npm audit --json > npm-audit-report.json || true
+          node -e "const r=require('./npm-audit-report.json'); console.log('Vulnerability Summary:', JSON.stringify(r.metadata?.vulnerabilities, null, 2)); for (const [n,v] of Object.entries(r.vulnerabilities || {})) console.log(n, '| Severity:', v.severity, '| Direct:', v.isDirect, '| Range:', v.range, '| Fix:', JSON.stringify(v.fixAvailable), '| Via:', v.via.map(x => typeof x === 'string' ? x : x.title).join('; '));"
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
