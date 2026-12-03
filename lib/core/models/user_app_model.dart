@@ -80,11 +80,29 @@ class UserAppModel extends ChangeNotifier {
     },
   ];
 
-  void changeLanguage(String langCode) {
-    currentLanguage = langCode;
-    notifyListeners();
-  }
+  Future<void> changeLanguage(String langCode) async {
+  if (langCode != 'ar' && langCode != 'en') return;
 
+  currentLanguage = langCode;
+  notifyListeners();
+
+  final firebaseUser = FirebaseAuth.instance.currentUser;
+
+  if (firebaseUser == null) return;
+
+  try {
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(firebaseUser.uid)
+        .update({
+      'language': langCode,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  } catch (e) {
+    debugPrint('Language save error: $e');
+    rethrow;
+  }
+  }
   void addMessageToGroup(int groupIndex, String text) {
     if (text.trim().isEmpty) return;
     var group = chatGroups[groupIndex];
