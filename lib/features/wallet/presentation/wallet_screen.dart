@@ -81,7 +81,7 @@ void initState() {
 
             _buildBalanceCard(
               title: 'النقاط المجانية',
-              balance: '0',
+              balance: freePoints.toString(),
               description: 'تُكتسب من الإعلانات والمهام والألعاب',
               icon: Icons.stars_rounded,
               color: Colors.lightBlueAccent,
@@ -91,7 +91,7 @@ void initState() {
 
             _buildBalanceCard(
               title: 'النقاط المدفوعة',
-              balance: '0',
+              balance: premiumPoints.toString(),
               description: 'تُشترى بالمال وتُستخدم للهدايا والمزايا',
               icon: Icons.diamond_rounded,
               color: gold,
