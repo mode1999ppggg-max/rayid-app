@@ -395,3 +395,39 @@ exports.getMyPoints = onCall(async (request) => {
       : 0
   };
 });
+
+// قراءة أرصدة المحفظة من الخادم
+exports.getMyWallet = onCall(async (request) => {
+  const uid = requireUser(request);
+
+  const walletRef = db.collection("walletAccounts").doc(uid);
+  const snapshot = await walletRef.get();
+
+  // إذا لم تُنشأ المحفظة بعد، نرجع أرصدة صفرية
+  if (!snapshot.exists) {
+    return {
+      freePoints: 0,
+      premiumPoints: 0,
+      creatorEarnings: 0
+    };
+  }
+
+  const wallet = snapshot.data();
+
+  const balances = {
+    freePoints: wallet.freePoints ?? 0,
+    premiumPoints: wallet.premiumPoints ?? 0,
+    creatorEarnings: wallet.creatorEarnings ?? 0
+  };
+
+  for (const [key, value] of Object.entries(balances)) {
+    if (!Number.isSafeInteger(value) || value < 0) {
+      throw new HttpsError(
+        "internal",
+        "بيانات رصيد المحفظة غير صالحة"
+      );
+    }
+  }
+
+  return balances;
+});
