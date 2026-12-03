@@ -376,26 +376,6 @@ exports.completePasswordReset = onCall(
   }
 );
 
-// قراءة النقاط من الخادم
-exports.getMyPoints = onCall(async (request) => {
-  const uid = requireUser(request);
-
-  const userRef = db.collection("users").doc(uid);
-  const snapshot = await userRef.get();
-
-  if (!snapshot.exists) {
-    throw new HttpsError("not-found", "الحساب غير موجود");
-  }
-
-  const points = snapshot.get("points");
-
-  return {
-    points: Number.isSafeInteger(points) && points >= 0
-      ? points
-      : 0
-  };
-});
-
 // قراءة أرصدة المحفظة من الخادم
 exports.getMyWallet = onCall(async (request) => {
   const uid = requireUser(request);
