@@ -8,26 +8,7 @@ const crypto = require("crypto");
 const { initializeApp, cert, getApps } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
-    return next();
-  } catch (error) {
-    const invalidTokenErrors = [
-      "auth/id-token-expired",
-      "auth/id-token-revoked",
-      "auth/invalid-id-token",
-      "auth/argument-error",
-      "auth/user-disabled"
-    ];
-
-    if (invalidTokenErrors.includes(error.code)) {
-      return res.status(401).json({
-        success: false,
-        message: "جلسة الدخول غير صالحة. سجل الدخول مجدداً"
-      });
-    }
-
-    return next(error);
-  }
-}
+    
 const app = express();
 
 app.disable("x-powered-by");
