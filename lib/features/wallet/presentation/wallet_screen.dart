@@ -77,6 +77,20 @@ void initState() {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _buildHeader(),
+          if (isLoading)
+  const Padding(
+    padding: EdgeInsets.all(20),
+    child: Center(child: CircularProgressIndicator()),
+  ),
+
+if (walletError != null)
+  Padding(
+    padding: const EdgeInsets.all(16),
+    child: Text(
+      walletError!,
+      style: const TextStyle(color: Colors.redAccent),
+    ),
+  ),
             const SizedBox(height: 22),
 
             _buildBalanceCard(
