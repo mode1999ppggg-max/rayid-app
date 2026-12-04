@@ -603,18 +603,26 @@ app.post(
     const walletRef = db
       .collection("walletAccounts")
       .doc(req.user.uid);
+const wallet = await db.runTransaction(async (transaction) => {
+  const snapshot = await transaction.get(walletRef);
 
-    const snapshot = await walletRef.get();
+  if (!snapshot.exists) {
+    const initialWallet = {
+      freePoints: 0,
+      premiumPoints: 0,
+      creatorEarningsCents: 0,
+      earningsCurrency: "USD",
+      schemaVersion: 1,
+      createdAt: Timestamp.now(),
+      updatedAt: Timestamp.now()
+    };
 
-    if (!snapshot.exists) {
-      return res.status(200).json({
-        success: true,
-        freePoints: 0,
-        premiumPoints: 0,
-        creatorEarningsCents: 0,
-        earningsCurrency: "USD"
-      });
-    }
+    transaction.create(walletRef, initialWallet);
+    return initialWallet;
+  }
+
+  return snapshot.data();
+});
 
     const wallet = snapshot.data();
 
