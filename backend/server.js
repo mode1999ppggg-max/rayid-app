@@ -624,8 +624,6 @@ const wallet = await db.runTransaction(async (transaction) => {
   return snapshot.data();
 });
 
-    const wallet = snapshot.data();
-
     const balances = {
       freePoints: wallet.freePoints,
       premiumPoints: wallet.premiumPoints,
