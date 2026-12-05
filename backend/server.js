@@ -257,6 +257,31 @@ app.get("/health/firestore", asyncRoute(async (req, res) => {
   });
 }));
 
+// إنشاء تحدّي مكافأة إعلان للمستخدم المسجّل
+app.post(
+  "/ads/reward/challenge",
+  requireFirebaseAuth,
+  asyncRoute(async (req, res) => {
+    res.set("Cache-Control", "no-store");
+
+    const challenge = await createAdRewardChallenge(db, req.user.uid);
+
+    return res.status(200).json(challenge);
+  })
+);
+
+// استقبال تحقق Google AdMob SSV
+app.get(
+  "/ads/admob/ssv",
+  asyncRoute(async (req, res) => {
+    res.set("Cache-Control", "no-store");
+
+    const result = await processAdMobSsvCallback(db, req.originalUrl);
+
+    return res.status(200).json(result);
+  })
+);
+
 // طلب رمز استعادة كلمة المرور
 app.post(
   "/auth/request-password-reset-otp",
