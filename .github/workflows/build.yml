@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - render-backend
   workflow_dispatch:
 
 permissions:
@@ -28,7 +29,11 @@ jobs:
           cd functions
           npm install
           node --check index.js
-
+      - name: Audit Functions Dependencies
+        run: |
+          cd functions
+          npm audit --json > npm-audit-report.json || true
+          node -e "const r=require('./npm-audit-report.json'); console.log('Vulnerability Summary:', JSON.stringify(r.metadata?.vulnerabilities, null, 2)); for (const [n,v] of Object.entries(r.vulnerabilities || {})) console.log(n, '| Severity:', v.severity, '| Direct:', v.isDirect, '| Range:', v.range, '| Fix:', JSON.stringify(v.fixAvailable), '| Via:', v.via.map(x => typeof x === 'string' ? x : x.title).join('; '));"
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -41,7 +46,24 @@ jobs:
           flutter-version: '3.29.3'
           channel: stable
           cache: true
+      - name: Configure Flutter Gradle Repositories
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
 
+          flutter = Path(shutil.which("flutter")).resolve()
+          print("Flutter executable:", flutter)
+          print("Flutter SDK root:", flutter.parent.parent)
+
+          settings = flutter.parent.parent / "packages/flutter_tools/gradle/settings.gradle.kts"
+
+          if not settings.exists():
+              raise SystemExit("Flutter Gradle settings file not found.")
+
+          text = settings.read_text()
+          print(text)
+          PY
       - name: Create Android Structure
         run: flutter create --template=app --platforms=android --org com.rayid --project-name rayid_app .
 
@@ -180,6 +202,20 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Install Android NDK
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ -z "$SDK_ROOT" ]; then
+            echo "Android SDK path not found"
+            exit 1
+          fi
+
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses
+          rm -rf "$SDK_ROOT/ndk/27.0.12077973"
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.0.12077973"
+
+          test -f "$SDK_ROOT/ndk/27.0.12077973/source.properties"
 
       - name: Verify Firebase Android Configuration
         run: |
