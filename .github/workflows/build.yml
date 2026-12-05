@@ -67,6 +67,49 @@ jobs:
       - name: Create Android Structure
         run: flutter create --template=app --platforms=android --org com.rayid --project-name rayid_app .
 
+      - name: Configure AdMob Android App ID
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+
+          if not manifest.exists():
+              raise SystemExit("AndroidManifest.xml not found")
+
+          text = manifest.read_text()
+
+          app_open = re.search(r'<application\b[^>]*>', text)
+          if not app_open:
+              raise SystemExit("Application tag not found")
+
+          app_close = text.find("</application>", app_open.end())
+          if app_close == -1:
+              raise SystemExit("Application closing tag not found")
+
+          app_id = "ca-app-pub-8228503341286180~5356564495"
+          marker = 'com.google.android.gms.ads.APPLICATION_ID'
+
+          if marker in text:
+              tags = re.findall(r'<meta-data\b[^>]*/?>', text)
+              existing = next((tag for tag in tags if marker in tag), None)
+
+              if existing and app_id in existing:
+                  print("AdMob App ID already configured.")
+              else:
+                  raise SystemExit("An existing AdMob App ID needs inspection.")
+          else:
+              meta = (
+                  '\n        <meta-data '
+                  'android:name="com.google.android.gms.ads.APPLICATION_ID" '
+                  f'android:value="{app_id}"/>'
+              )
+              text = text[:app_close] + meta + '\n    ' + text[app_close:]
+              manifest.write_text(text)
+              print("AdMob App ID configured successfully.")
+          PY
+
       - name: Update Kotlin Gradle Plugin
         run: |
           python3 - <<'PY'
