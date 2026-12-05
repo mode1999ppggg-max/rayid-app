@@ -82,8 +82,87 @@ class MemoryFirestore {
     };
   }
 
-  
+  async runTransaction(callback) {
+    const writes = [];
+
+    const transaction = {
+      get: async (ref) => {
+        const value = this.data.get(ref.path);
+
+        return {
+          exists: value !== undefined,
+          data: () => value === undefined
+            ? undefined
+            : testValue(value)
+        };
+      },
+
+      create: (ref, value) => {
+        writes.push({
+          type: "create",
+          path: ref.path,
+          value
+        });
+      },
+
+      update: (ref, value) => {
+        writes.push({
+          type: "update",
+          path: ref.path,
+          value
+        });
+      },
+
+      set: (ref, value) => {
+        writes.push({
+          type: "set",
+          path: ref.path,
+          value
+        });
+      }
+    };
+
+    const result = await callback(transaction);
+    const stagedData = new Map(this.data);
+
+    for (const write of writes) {
+      if (write.type === "create") {
+        if (stagedData.has(write.path)) {
+          throw new Error("Document already exists");
+        }
+
+        stagedData.set(
+          write.path,
+          testValue(write.value)
+        );
+      }
+
+      if (write.type === "update") {
+        const current = stagedData.get(write.path);
+
+        if (!current) {
+          throw new Error("Document does not exist");
+        }
+
+        stagedData.set(
+          write.path,
+          testValue({ ...current, ...write.value })
+        );
+      }
+
+      if (write.type === "set") {
+        stagedData.set(
+          write.path,
+          testValue(write.value)
+        );
+      }
+    }
+
+    this.data = stagedData;
+
     return result;
+  }  
+    
   }
 }
 
