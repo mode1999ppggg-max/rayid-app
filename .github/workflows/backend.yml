@@ -1,3 +1,4 @@
+
 name: Backend Checks
 
 on:
@@ -24,6 +25,7 @@ jobs:
     defaults:
       run:
         working-directory: backend
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -38,3 +40,9 @@ jobs:
 
       - name: Check JavaScript syntax
         run: npm run check
+
+      - name: Check Ad Reward syntax
+        run: node --check ad_reward_service.js && node --check ad_reward_service.test.js
+
+      - name: Run backend tests
+        run: npm test
