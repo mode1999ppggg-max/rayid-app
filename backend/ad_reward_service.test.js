@@ -36,7 +36,27 @@ global.fetch = async () => ({
     }]
   })
 });
+function testValue(value) {
+  if (value instanceof Date) {
+    const milliseconds = value.getTime();
+    return { toMillis: () => milliseconds };
+  }
 
+  if (Array.isArray(value)) {
+    return value.map(testValue);
+  }
+
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        testValue(item)
+      ])
+    );
+  }
+
+  return value;
+}
 // Minimal Firestore test adapter.
 class MemoryFirestore {
   constructor() {
@@ -57,7 +77,7 @@ class MemoryFirestore {
         if (this.data.has(path)) {
           throw new Error("Document already exists");
         }
-        this.data.set(path, { ...value });
+        this.data.set(path, testValue(value));
       }
     };
   }
@@ -94,7 +114,7 @@ class MemoryFirestore {
         if (this.data.has(write.path)) {
           throw new Error("Document already exists");
         }
-        this.data.set(write.path, { ...write.value });
+        this.data.set(write.path, testValue(write.value));
       }
 
       if (write.type === "update") {
@@ -104,7 +124,10 @@ class MemoryFirestore {
       }
 
       if (write.type === "set") {
-        this.data.set(write.path, { ...write.value });
+      this.data.set(
+  write.path,
+  testValue({ ...current, ...write.value })
+);
       }
     }
 
@@ -172,7 +195,7 @@ test("accepts a valid Google-style signed callback", async () => {
 
   const result = await processAdMobSsvCallback(
     db,
-    makeCallback(challenge.customData, "transaction001")
+    makeCallback(challenge.customData, "a001")
   );
 
   assert.equal(result.success, true);
@@ -185,7 +208,7 @@ test("adds exactly four free points", async () => {
 
   await processAdMobSsvCallback(
     db,
-    makeCallback(challenge.customData, "transaction002")
+    makeCallback(challenge.customData, "a002")
   );
 
   const wallet = db.data.get("walletAccounts/test-user");
@@ -200,7 +223,7 @@ test("rejects a forged signature", async () => {
 
   const url = makeCallback(
     challenge.customData,
-    "transaction003"
+    "a003"
   );
 
   const forgedUrl = url.replace(
@@ -222,7 +245,7 @@ test("does not credit the same transaction twice", async () => {
 
   const url = makeCallback(
     challenge.customData,
-    "transaction004"
+    "a004"
   );
 
   const first = await processAdMobSsvCallback(db, url);
@@ -240,7 +263,7 @@ test("rejects a callback with an invalid challenge", async () => {
 
   const fakeToken = crypto.randomBytes(32).toString("hex");
 
-  const url = makeCallback(fakeToken, "transaction005");
+  const url = makeCallback(fakeToken, "a005");
 
   const result = await processAdMobSsvCallback(db, url);
 
@@ -258,7 +281,7 @@ test("enforces the five-ad daily limit", async () => {
       db,
       makeCallback(
         challenge.customData,
-        `dailytest${i}`
+        `d${i}`
       )
     );
 
@@ -283,7 +306,7 @@ test("rejects a callback with an incorrect reward amount", async () => {
   const challenge = await makeChallenge(db);
 
   const url = makeSignedUrl({
-    transaction_id: "transaction006",
+    transaction_id: "a006",
     custom_data: challenge.customData,
     reward_amount: "5",
     reward_item: "free_points",
@@ -305,7 +328,7 @@ test("rejects duplicate callback parameters", async () => {
 
   const url = makeCallback(
     challenge.customData,
-    "transaction007"
+    "a007"
   );
 
   const duplicateUrl = url.replace(
@@ -334,7 +357,7 @@ test("rejects an invalid wallet structure", async () => {
   await assert.rejects(
     () => processAdMobSsvCallback(
       db,
-      makeCallback(challenge.customData, "transaction008")
+      makeCallback(challenge.customData, "a008")
     ),
     /Invalid wallet structure/
   );
