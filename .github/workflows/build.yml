@@ -95,6 +95,34 @@ jobs:
           print("Kotlin Gradle Plugin updated to 2.1.0")
           PY
 
+      - name: Update Kotlin Gradle Plugin
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          settings = Path("android/settings.gradle.kts")
+          if not settings.exists():
+              raise SystemExit("settings.gradle.kts not found")
+
+          text = settings.read_text()
+
+          pattern = r'id\(["\']org\.jetbrains\.kotlin\.android["\']\)\s+version\s+["\'][^"\']+["\']'
+
+          updated, count = re.subn(
+              pattern,
+              'id("org.jetbrains.kotlin.android") version "2.1.0"',
+              text,
+              count=1
+          )
+
+          if count != 1:
+              raise SystemExit("Could not find Kotlin plugin version to update")
+
+          settings.write_text(updated)
+          print("Kotlin Gradle Plugin updated to 2.1.0")
+          PY
+
       - name: Configure Image Cropper Android
         run: |
           python3 - <<'PY'
