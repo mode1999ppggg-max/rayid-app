@@ -1,7 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
-
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'core/models/user_app_model.dart';
 import 'core/navigation/main_navigation_hub.dart';
 import 'features/auth/presentation/auth_wrapper_screen.dart';
@@ -10,7 +10,13 @@ final userModel = UserAppModel();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
+  try {
+    await MobileAds.instance.initialize().timeout(
+      const Duration(seconds: 15),
+    );
+  } catch (e) {
+    debugPrint('AdMob initialization failed: $e');
+  }
   try {
     await Firebase.initializeApp(
       options: const FirebaseOptions(
