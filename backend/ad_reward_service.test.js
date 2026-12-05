@@ -129,7 +129,7 @@ class MemoryFirestore {
      if (write.type === "set") {
   this.data.set(write.path, testValue(write.value));
 } 
-
+    }
     return result;
   }
 }
