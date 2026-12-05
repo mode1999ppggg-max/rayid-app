@@ -164,8 +164,6 @@ class MemoryFirestore {
   }  
     
   }
-}
-
 function makeTimestamp() {
   return String(Date.now());
 }
