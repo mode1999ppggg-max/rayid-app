@@ -8,7 +8,10 @@ const crypto = require("crypto");
 const { initializeApp, cert, getApps } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
-    
+   const {
+  createAdRewardChallenge,
+  processAdMobSsvCallback
+} = require("./ad_reward_service"); 
 const app = express();
 
 app.disable("x-powered-by");
