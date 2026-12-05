@@ -120,16 +120,15 @@ class MemoryFirestore {
       if (write.type === "update") {
         const current = this.data.get(write.path);
         if (!current) throw new Error("Document does not exist");
-        this.data.set(write.path, { ...current, ...write.value });
-      }
-
-      if (write.type === "set") {
-      this.data.set(
+        this.data.set(
   write.path,
   testValue({ ...current, ...write.value })
 );
       }
-    }
+
+     if (write.type === "set") {
+  this.data.set(write.path, testValue(write.value));
+} 
 
     return result;
   }
