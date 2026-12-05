@@ -46,7 +46,24 @@ jobs:
           flutter-version: '3.29.3'
           channel: stable
           cache: true
+      - name: Configure Flutter Gradle Repositories
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
 
+          flutter = Path(shutil.which("flutter")).resolve()
+          print("Flutter executable:", flutter)
+          print("Flutter SDK root:", flutter.parent.parent)
+
+          settings = flutter.parent.parent / "packages/flutter_tools/gradle/settings.gradle.kts"
+
+          if not settings.exists():
+              raise SystemExit("Flutter Gradle settings file not found.")
+
+          text = settings.read_text()
+          print(text)
+          PY
       - name: Create Android Structure
         run: flutter create --template=app --platforms=android --org com.rayid --project-name rayid_app .
 
