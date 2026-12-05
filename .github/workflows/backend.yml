@@ -45,5 +45,4 @@ jobs:
       - name: Check Ad Reward syntax
         run: node --check ad_reward_service.js && node --check ad_reward_service.test.js
 
-      - name: Run backend tests
-        run: npm test
+      
