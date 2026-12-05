@@ -11,6 +11,7 @@ const DAILY_AD_LIMIT = 5;
 const CHALLENGE_LIFETIME_MS = 60 * 60 * 1000;
 const MAX_CALLBACK_AGE_MS = 48 * 60 * 60 * 1000;
 const MAX_FUTURE_SKEW_MS = 5 * 60 * 1000;
+const GOOGLE_KEYS_CACHE_MS = 24 * 60 * 60 * 1000;
 
 let cachedKeys = null;
 let cachedKeysAt = 0;
@@ -25,10 +26,14 @@ function httpError(status, message) {
   return error;
 }
 
-async function getGooglePublicKeys() {
+async function getGooglePublicKeys(forceRefresh = false) {
   const now = Date.now();
 
-  if (cachedKeys && now - cachedKeysAt < 24 * 60 * 60 * 1000) {
+  if (
+    !forceRefresh &&
+    cachedKeys &&
+    now - cachedKeysAt < GOOGLE_KEYS_CACHE_MS
+  ) {
     return cachedKeys;
   }
 
@@ -50,22 +55,19 @@ async function getGooglePublicKeys() {
 
   for (const item of data.keys) {
     if (!Number.isSafeInteger(item.keyId)) continue;
+    if (typeof item.base64 !== "string") continue;
 
-    let publicKey;
-
-    if (typeof item.pem === "string") {
-      publicKey = crypto.createPublicKey(item.pem);
-    } else if (typeof item.base64 === "string") {
-      publicKey = crypto.createPublicKey({
+    try {
+      const publicKey = crypto.createPublicKey({
         key: Buffer.from(item.base64, "base64"),
         format: "der",
         type: "spki"
       });
-    } else {
-      continue;
-    }
 
-    keys.set(String(item.keyId), publicKey);
+      keys.set(String(item.keyId), publicKey);
+    } catch {
+      // Ignore malformed entries.
+    }
   }
 
   if (keys.size === 0) {
@@ -106,26 +108,28 @@ async function verifyAdMobSignature(originalUrl) {
     throw httpError(400, "Invalid signature parameters");
   }
 
-  const signatureText = decodeURIComponent(
-    signaturePart.substring("signature=".length)
-  );
+  let signatureText;
+  let keyId;
 
-  const keyId = decodeURIComponent(
-    keyIdPart.substring("key_id=".length)
-  );
+  try {
+    signatureText = decodeURIComponent(
+      signaturePart.substring("signature=".length)
+    );
+
+    keyId = decodeURIComponent(
+      keyIdPart.substring("key_id=".length)
+    );
+  } catch {
+    throw httpError(400, "Malformed signature parameters");
+  }
 
   const signedContent = parts.slice(0, -2).join("&");
 
-  if (
-    !signedContent ||
-    !signatureText ||
-    !/^\d+$/.test(keyId)
-  ) {
+  if (!signedContent || !signatureText || !/^\d+$/.test(keyId)) {
     throw httpError(400, "Incomplete signature");
   }
 
   const params = new URLSearchParams(rawQuery);
-
   const names = new Set();
 
   for (const [name] of params) {
@@ -136,8 +140,13 @@ async function verifyAdMobSignature(originalUrl) {
     names.add(name);
   }
 
-  const keys = await getGooglePublicKeys();
-  const publicKey = keys.get(keyId);
+  let keys = await getGooglePublicKeys();
+  let publicKey = keys.get(keyId);
+
+  if (!publicKey) {
+    keys = await getGooglePublicKeys(true);
+    publicKey = keys.get(keyId);
+  }
 
   if (!publicKey) {
     throw httpError(400, "Unknown Google signing key");
@@ -173,19 +182,16 @@ function normalizeGoogleTimestamp(value) {
     throw httpError(400, "Invalid reward timestamp");
   }
 
-  // يدعم قيمة milliseconds ومقياس المثال الكبير في وثائق Google.
+  // Google's published example uses a larger timestamp scale.
   const timestampMs =
     numericValue > 100000000000000
       ? Math.floor(numericValue / 1000)
       : numericValue;
 
-  if (!Number.isSafeInteger(timestampMs)) {
-    throw httpError(400, "Invalid reward timestamp");
-  }
-
   const now = Date.now();
 
   if (
+    !Number.isSafeInteger(timestampMs) ||
     timestampMs < now - MAX_CALLBACK_AGE_MS ||
     timestampMs > now + MAX_FUTURE_SKEW_MS
   ) {
@@ -243,7 +249,7 @@ async function processAdMobSsvCallback(db, originalUrl) {
 
   if (
     !transactionId ||
-    !/^[a-f0-9]{32,128}$/i.test(transactionId) ||
+    !/^[a-f0-9]{1,128}$/i.test(transactionId) ||
     !customData ||
     !/^[a-f0-9]{64}$/.test(customData) ||
     rewardAmount !== String(REWARD_POINTS) ||
@@ -286,10 +292,18 @@ async function processAdMobSsvCallback(db, originalUrl) {
       challenge.status !== "pending" ||
       !challenge.expiresAt ||
       !challenge.createdAt ||
-      typeof challenge.uid !== "string" ||
-      challenge.expiresAt.toMillis() <= now ||
-      eventTime < challenge.createdAt.toMillis() - 2 * 60 * 1000 ||
-      eventTime > challenge.expiresAt.toMillis()
+      typeof challenge.uid !== "string"
+    ) {
+      return "invalid_challenge";
+    }
+
+    const challengeCreatedAt = challenge.createdAt.toMillis();
+    const challengeExpiresAt = challenge.expiresAt.toMillis();
+
+    // Check the ad event time, not the callback arrival time.
+    if (
+      eventTime < challengeCreatedAt - 2 * 60 * 1000 ||
+      eventTime > challengeExpiresAt
     ) {
       return "expired_challenge";
     }
@@ -333,6 +347,7 @@ async function processAdMobSsvCallback(db, originalUrl) {
         status: "rejected",
         reason: "daily_limit",
         createdAt: new Date(now),
+        eventTime: new Date(eventTime),
         day
       });
 
@@ -345,32 +360,23 @@ async function processAdMobSsvCallback(db, originalUrl) {
       return "daily_limit";
     }
 
-    let wallet;
-
-    if (walletSnapshot.exists) {
-      wallet = walletSnapshot.data();
-    } else {
-      wallet = {
-        freePoints: 0,
-        premiumPoints: 0,
-        creatorEarningsCents: 0,
-        earningsCurrency: "USD",
-        schemaVersion: 1,
-        createdAt: new Date(now)
-      };
-    }
+    const wallet = walletSnapshot.exists
+      ? walletSnapshot.data()
+      : {
+          freePoints: 0,
+          premiumPoints: 0,
+          creatorEarningsCents: 0,
+          earningsCurrency: "USD",
+          schemaVersion: 1,
+          createdAt: new Date(now)
+        };
 
     const currentPoints = wallet.freePoints;
 
     if (
       !Number.isSafeInteger(currentPoints) ||
       currentPoints < 0 ||
-      currentPoints > Number.MAX_SAFE_INTEGER - REWARD_POINTS
-    ) {
-      throw new Error("Invalid wallet balance");
-    }
-
-    if (
+      currentPoints > Number.MAX_SAFE_INTEGER - REWARD_POINTS ||
       !Number.isSafeInteger(wallet.premiumPoints) ||
       wallet.premiumPoints < 0 ||
       !Number.isSafeInteger(wallet.creatorEarningsCents) ||
@@ -378,7 +384,7 @@ async function processAdMobSsvCallback(db, originalUrl) {
       wallet.earningsCurrency !== "USD" ||
       wallet.schemaVersion !== 1
     ) {
-      throw new Error("Invalid wallet structure");
+      throw new Error("Invalid wallet structure or balance");
     }
 
     transaction.create(claimRef, {
@@ -406,14 +412,22 @@ async function processAdMobSsvCallback(db, originalUrl) {
       updatedAt: new Date(now)
     });
 
-    transaction.set(
-      walletRef,
-      {
+    if (walletSnapshot.exists) {
+      transaction.update(walletRef, {
         freePoints: currentPoints + REWARD_POINTS,
         updatedAt: new Date(now)
-      },
-      { merge: true }
-    );
+      });
+    } else {
+      transaction.create(walletRef, {
+        freePoints: currentPoints + REWARD_POINTS,
+        premiumPoints: wallet.premiumPoints,
+        creatorEarningsCents: wallet.creatorEarningsCents,
+        earningsCurrency: wallet.earningsCurrency,
+        schemaVersion: wallet.schemaVersion,
+        createdAt: wallet.createdAt,
+        updatedAt: new Date(now)
+      });
+    }
 
     return "credited";
   });
