@@ -4,7 +4,7 @@
 const crypto = require("crypto");
 
 const GOOGLE_KEYS_URL =
-  "https://gstatic.com/admob/reward/verifier-keys.json";
+  "https://www.gstatic.com/admob/reward/verifier-keys.json";
 
 const REWARD_POINTS = 4;
 const DAILY_AD_LIMIT = 5;
