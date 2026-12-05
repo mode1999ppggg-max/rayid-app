@@ -8,8 +8,9 @@ const GOOGLE_KEYS_URL =
 
 const REWARD_POINTS = 4;
 const DAILY_AD_LIMIT = 5;
-const CHALLENGE_LIFETIME_MS = 10 * 60 * 1000;
+const CHALLENGE_LIFETIME_MS = 60 * 60 * 1000;
 const MAX_CALLBACK_AGE_MS = 48 * 60 * 60 * 1000;
+const MAX_FUTURE_SKEW_MS = 5 * 60 * 1000;
 
 let cachedKeys = null;
 let cachedKeysAt = 0;
@@ -78,6 +79,10 @@ async function getGooglePublicKeys() {
 }
 
 async function verifyAdMobSignature(originalUrl) {
+  if (typeof originalUrl !== "string") {
+    throw httpError(400, "Invalid callback URL");
+  }
+
   const queryIndex = originalUrl.indexOf("?");
 
   if (queryIndex === -1) {
@@ -111,8 +116,24 @@ async function verifyAdMobSignature(originalUrl) {
 
   const signedContent = parts.slice(0, -2).join("&");
 
-  if (!signedContent || !signatureText || !keyId) {
+  if (
+    !signedContent ||
+    !signatureText ||
+    !/^\d+$/.test(keyId)
+  ) {
     throw httpError(400, "Incomplete signature");
+  }
+
+  const params = new URLSearchParams(rawQuery);
+
+  const names = new Set();
+
+  for (const [name] of params) {
+    if (names.has(name)) {
+      throw httpError(400, "Duplicate callback parameter");
+    }
+
+    names.add(name);
   }
 
   const keys = await getGooglePublicKeys();
@@ -138,7 +159,40 @@ async function verifyAdMobSignature(originalUrl) {
     throw httpError(400, "Invalid Google signature");
   }
 
-  return new URLSearchParams(rawQuery);
+  return params;
+}
+
+function normalizeGoogleTimestamp(value) {
+  if (typeof value !== "string" || !/^\d+$/.test(value)) {
+    throw httpError(400, "Invalid reward timestamp");
+  }
+
+  const numericValue = Number(value);
+
+  if (!Number.isSafeInteger(numericValue)) {
+    throw httpError(400, "Invalid reward timestamp");
+  }
+
+  // يدعم قيمة milliseconds ومقياس المثال الكبير في وثائق Google.
+  const timestampMs =
+    numericValue > 100000000000000
+      ? Math.floor(numericValue / 1000)
+      : numericValue;
+
+  if (!Number.isSafeInteger(timestampMs)) {
+    throw httpError(400, "Invalid reward timestamp");
+  }
+
+  const now = Date.now();
+
+  if (
+    timestampMs < now - MAX_CALLBACK_AGE_MS ||
+    timestampMs > now + MAX_FUTURE_SKEW_MS
+  ) {
+    throw httpError(400, "Reward callback timestamp is outside allowed range");
+  }
+
+  return timestampMs;
 }
 
 async function createAdRewardChallenge(db, uid) {
@@ -194,22 +248,12 @@ async function processAdMobSsvCallback(db, originalUrl) {
     !/^[a-f0-9]{64}$/.test(customData) ||
     rewardAmount !== String(REWARD_POINTS) ||
     rewardItem !== expectedRewardItem ||
-    adUnit !== expectedAdUnit ||
-    !timestamp ||
-    !/^\d+$/.test(timestamp)
+    adUnit !== expectedAdUnit
   ) {
     throw httpError(400, "Invalid reward callback data");
   }
 
-  const eventTime = Number(timestamp);
-
-  if (
-    !Number.isSafeInteger(eventTime) ||
-    Math.abs(Date.now() - eventTime) > MAX_CALLBACK_AGE_MS
-  ) {
-    throw httpError(400, "Reward callback is too old");
-  }
-
+  const eventTime = normalizeGoogleTimestamp(timestamp);
   const tokenHash = sha256(customData);
 
   const challengeRef = db
@@ -220,8 +264,8 @@ async function processAdMobSsvCallback(db, originalUrl) {
     .collection("adRewardClaims")
     .doc(transactionId);
 
+  const day = new Date(eventTime).toISOString().slice(0, 10);
   const now = Date.now();
-  const day = new Date(now).toISOString().slice(0, 10);
 
   const result = await db.runTransaction(async (transaction) => {
     const claimSnapshot = await transaction.get(claimRef);
@@ -241,7 +285,11 @@ async function processAdMobSsvCallback(db, originalUrl) {
     if (
       challenge.status !== "pending" ||
       !challenge.expiresAt ||
-      challenge.expiresAt.toMillis() <= now
+      !challenge.createdAt ||
+      typeof challenge.uid !== "string" ||
+      challenge.expiresAt.toMillis() <= now ||
+      eventTime < challenge.createdAt.toMillis() - 2 * 60 * 1000 ||
+      eventTime > challenge.expiresAt.toMillis()
     ) {
       return "expired_challenge";
     }
@@ -265,27 +313,54 @@ async function processAdMobSsvCallback(db, originalUrl) {
       ? dailySnapshot.data()
       : {};
 
-    const currentCount = dailyData.count || 0;
+    const currentCount = dailySnapshot.exists
+      ? dailyData.count
+      : 0;
 
     if (
       !Number.isSafeInteger(currentCount) ||
       currentCount < 0 ||
-      currentCount >= DAILY_AD_LIMIT
+      currentCount > DAILY_AD_LIMIT
     ) {
+      throw new Error("Invalid daily reward counter");
+    }
+
+    if (currentCount >= DAILY_AD_LIMIT) {
+      transaction.create(claimRef, {
+        uid,
+        transactionId,
+        points: 0,
+        status: "rejected",
+        reason: "daily_limit",
+        createdAt: new Date(now),
+        day
+      });
+
+      transaction.update(challengeRef, {
+        status: "rejected",
+        completedAt: new Date(now),
+        transactionId
+      });
+
       return "daily_limit";
     }
 
-    const wallet = walletSnapshot.exists
-      ? walletSnapshot.data()
-      : {
-          freePoints: 0,
-          premiumPoints: 0,
-          creatorEarningsCents: 0,
-          earningsCurrency: "USD",
-          schemaVersion: 1
-        };
+    let wallet;
 
-    const currentPoints = wallet.freePoints ?? 0;
+    if (walletSnapshot.exists) {
+      wallet = walletSnapshot.data();
+    } else {
+      wallet = {
+        freePoints: 0,
+        premiumPoints: 0,
+        creatorEarningsCents: 0,
+        earningsCurrency: "USD",
+        schemaVersion: 1,
+        createdAt: new Date(now)
+      };
+    }
+
+    const currentPoints = wallet.freePoints;
 
     if (
       !Number.isSafeInteger(currentPoints) ||
@@ -295,13 +370,26 @@ async function processAdMobSsvCallback(db, originalUrl) {
       throw new Error("Invalid wallet balance");
     }
 
+    if (
+      !Number.isSafeInteger(wallet.premiumPoints) ||
+      wallet.premiumPoints < 0 ||
+      !Number.isSafeInteger(wallet.creatorEarningsCents) ||
+      wallet.creatorEarningsCents < 0 ||
+      wallet.earningsCurrency !== "USD" ||
+      wallet.schemaVersion !== 1
+    ) {
+      throw new Error("Invalid wallet structure");
+    }
+
     transaction.create(claimRef, {
       uid,
       transactionId,
       points: REWARD_POINTS,
+      status: "credited",
       rewardItem,
       adUnit,
       createdAt: new Date(now),
+      eventTime: new Date(eventTime),
       day
     });
 
@@ -330,17 +418,10 @@ async function processAdMobSsvCallback(db, originalUrl) {
     return "credited";
   });
 
-  if (result === "credited" || result === "duplicate") {
-    return {
-      success: true,
-      result
-    };
-  }
-
-  throw httpError(
-    result === "daily_limit" ? 429 : 400,
+  return {
+    success: true,
     result
-  );
+  };
 }
 
 module.exports = {
