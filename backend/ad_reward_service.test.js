@@ -25,7 +25,7 @@ const originalAdUnit = process.env.ADMOB_REWARDED_AD_UNIT_ID;
 const originalRewardItem = process.env.ADMOB_REWARD_ITEM;
 
 process.env.ADMOB_REWARDED_AD_UNIT_ID = "test-ad-unit";
-process.env.ADMOB_REWARD_ITEM = "free_points";
+process.env.ADMOB_REWARD_ITEM = "FreePoints";
 
 global.fetch = async () => ({
   ok: true,
@@ -192,7 +192,7 @@ function makeCallback(customData, transactionId) {
     transaction_id: transactionId,
     custom_data: customData,
     reward_amount: "4",
-    reward_item: "free_points",
+    reward_item: "FreePoints",
     timestamp: makeTimestamp(),
     ad_unit: "test-ad-unit"
   });
@@ -338,7 +338,7 @@ test("rejects a callback with an incorrect reward amount", async () => {
     transaction_id: "a006",
     custom_data: challenge.customData,
     reward_amount: "5",
-    reward_item: "free_points",
+    reward_item: "FreePoints",
     timestamp: makeTimestamp(),
     ad_unit: "test-ad-unit"
   });
