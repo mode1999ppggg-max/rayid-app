@@ -485,24 +485,21 @@ const walletTransactionRef = db
       });
     }
 
+       transaction.set(walletTransactionRef, {
+      userId: uid,
+      type: "ad_reward",
+      asset: "freePoints",
+      amount: REWARD_POINTS,
+      balanceBefore: currentPoints,
+      balanceAfter: currentPoints + REWARD_POINTS,
+      status: "completed",
+      source: "admob",
+      referenceId: transactionId,
+      createdAt: new Date(now)
+    });
+
     return "credited";
-  });
-
-    transaction.set(walletTransactionRef, {
-  userId: uid,
-  type: "ad_reward",
-  asset: "freePoints",
-  amount: REWARD_POINTS,
-  balanceBefore: currentPoints,
-  balanceAfter: currentPoints + REWARD_POINTS,
-  status: "completed",
-  source: "admob",
-  referenceId: transactionId,
-  createdAt: new Date(now)
-});
-
-return "credited";
-});
+  }); 
 
 return {
   success: true,
