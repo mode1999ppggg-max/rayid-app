@@ -21,7 +21,7 @@ class AdsRewardsScreen extends StatefulWidget {
 
 class _AdsRewardsScreenState extends State<AdsRewardsScreen> {
   static const String _testAdUnitId =
-      'ca-app-pub-3940256099942544/5224354917';
+      ca-app-pub-8228503341286180/5998341138
 
   bool _isLoading = false;
 
