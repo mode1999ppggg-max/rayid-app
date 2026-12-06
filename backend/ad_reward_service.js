@@ -274,6 +274,23 @@ async function createAdRewardChallenge(db, uid) {
   };
 }
 
+async function processAdMobSsvCallback(db, originalUrl) {
+  const params = await verifyAdMobSignature(originalUrl);
+
+  const transactionId = params.get("transaction_id");
+  const customData = params.get("custom_data");
+  const rewardAmount = params.get("reward_amount");
+  const rewardItem = params.get("reward_item");
+  const timestamp = params.get("timestamp");
+  const adUnit = params.get("ad_unit");
+
+  const expectedAdUnit = process.env.ADMOB_REWARDED_AD_UNIT_ID;
+  const expectedRewardItem =
+    process.env.ADMOB_REWARD_ITEM || "free_points";
+
+  if (!expectedAdUnit) {
+    throw new Error("Missing ADMOB_REWARDED_AD_UNIT_ID");
+  }
   if (
     !transactionId ||
     !/^[a-f0-9]{1,128}$/i.test(transactionId) ||
