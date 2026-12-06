@@ -291,17 +291,27 @@ async function processAdMobSsvCallback(db, originalUrl) {
   if (!expectedAdUnit) {
     throw new Error("Missing ADMOB_REWARDED_AD_UNIT_ID");
   }
-  if (
-    !transactionId ||
-    !/^[a-f0-9]{1,128}$/i.test(transactionId) ||
-    !customData ||
-    !/^[a-f0-9]{64}$/.test(customData) ||
-    rewardAmount !== String(REWARD_POINTS) ||
-    rewardItem !== expectedRewardItem ||
-    adUnit !== expectedAdUnit
-  ) {
-    throw httpError(400, "Invalid reward callback data");
-  }
+const callbackChecks = {
+  transactionIdPresent: typeof transactionId === "string" && transactionId.length > 0,
+  transactionIdFormatValid:
+    typeof transactionId === "string" &&
+    /^[a-f0-9]{1,128}$/i.test(transactionId),
+
+  customDataPresent: typeof customData === "string" && customData.length > 0,
+  customDataFormatValid:
+    typeof customData === "string" &&
+    /^[a-f0-9]{64}$/.test(customData),
+
+  rewardAmountMatches: rewardAmount === String(REWARD_POINTS),
+  rewardItemMatches: rewardItem === expectedRewardItem,
+  adUnitMatches: adUnit === expectedAdUnit,
+};
+
+console.warn("RAYID AdMob SSV field checks:", callbackChecks);
+
+if (Object.values(callbackChecks).some((matches) => !matches)) {
+  throw httpError(400, "Invalid reward callback data");
+}
 
   const eventTime = normalizeGoogleTimestamp(timestamp);
   const tokenHash = sha256(customData);
