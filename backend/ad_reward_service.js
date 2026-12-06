@@ -276,7 +276,27 @@ async function createAdRewardChallenge(db, uid) {
 
 async function processAdMobSsvCallback(db, originalUrl) {
   const params = await verifyAdMobSignature(originalUrl);
+  const expectedAdUnitForLog = process.env.ADMOB_REWARDED_AD_UNIT_ID;
 
+  console.info("RAYID AdMob SSV ad unit diagnostic:", {
+    receivedAdUnit: params.get("ad_unit"),
+    configuredAdUnit: expectedAdUnitForLog || null
+  });
+
+  const verificationTestUserId = process.env.ADMOB_SSV_TEST_USER_ID;
+
+  if (
+    verificationTestUserId &&
+    params.get("user_id") === verificationTestUserId
+  ) {
+    console.info("RAYID AdMob SSV URL verification test accepted without credit.");
+
+    return {
+      success: true,
+      result: "verification_test",
+      credited: false
+    };
+  }
   const transactionId = params.get("transaction_id");
   const customData = params.get("custom_data");
   const rewardAmount = params.get("reward_amount");
