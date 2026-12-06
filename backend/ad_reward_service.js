@@ -505,7 +505,7 @@ return {
   success: true,
   result
 };
-
+}
 module.exports = {
   createAdRewardChallenge,
   processAdMobSsvCallback
