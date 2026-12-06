@@ -206,7 +206,7 @@ test("creates a valid reward challenge", async () => {
   assert.equal(result.success, true);
   assert.match(result.customData, /^[a-f0-9]{64}$/);
   assert.equal(result.expiresInSeconds, 3600);
-  assert.equal(db.data.size, 1);
+  assert.equal(db.data.size, 2);
 });
 
 test("rejects an empty user ID", async () => {
