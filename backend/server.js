@@ -686,11 +686,17 @@ app.use((req, res) => {
   });
 });
 
+
 // معالجة الأخطاء
 app.use((error, req, res, next) => {
   const status = Number.isInteger(error.status) ? error.status : 500;
 
-  if (status >= 500) {
+  if (req.path === "/ads/admob/ssv") {
+    console.error("RAYID AdMob SSV rejected:", {
+      status,
+      reason: error.message
+    });
+  } else if (status >= 500) {
     console.error("RAYID API request failed");
   }
 
