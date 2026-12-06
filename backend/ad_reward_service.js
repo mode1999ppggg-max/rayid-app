@@ -323,7 +323,9 @@ if (Object.values(callbackChecks).some((matches) => !matches)) {
   const claimRef = db
     .collection("adRewardClaims")
     .doc(transactionId);
-
+const walletTransactionRef = db
+  .collection("walletTransactions")
+  .doc(`admob_${transactionId}`);
   const day = new Date(eventTime).toISOString().slice(0, 10);
   const now = Date.now();
 
