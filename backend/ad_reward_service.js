@@ -488,39 +488,26 @@ const walletTransactionRef = db
     return "credited";
   });
 
-    } else {
-      transaction.create(walletRef, {
-        freePoints: currentPoints + REWARD_POINTS,
-        premiumPoints: wallet.premiumPoints,
-        creatorEarningsCents: wallet.creatorEarningsCents,
-        earningsCurrency: wallet.earningsCurrency,
-        schemaVersion: wallet.schemaVersion,
-        createdAt: wallet.createdAt,
-        updatedAt: new Date(now)
-      });
-    }
-
-    // أضف سجل المعاملة هنا
     transaction.set(walletTransactionRef, {
-      userId: uid,
-      type: "ad_reward",
-      asset: "freePoints",
-      amount: REWARD_POINTS,
-      balanceBefore: currentPoints,
-      balanceAfter: currentPoints + REWARD_POINTS,
-      status: "completed",
-      source: "admob",
-      referenceId: transactionId,
-      createdAt: new Date(now)
-    });
+  userId: uid,
+  type: "ad_reward",
+  asset: "freePoints",
+  amount: REWARD_POINTS,
+  balanceBefore: currentPoints,
+  balanceAfter: currentPoints + REWARD_POINTS,
+  status: "completed",
+  source: "admob",
+  referenceId: transactionId,
+  createdAt: new Date(now)
+});
 
-    return "credited";
-  
-  return {
-    success: true,
-    result
-  };
-}
+return "credited";
+});
+
+return {
+  success: true,
+  result
+};
 
 module.exports = {
   createAdRewardChallenge,
