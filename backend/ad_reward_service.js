@@ -201,6 +201,8 @@ function normalizeGoogleTimestamp(value) {
   return timestampMs;
 }
 
+const CHALLENGE_RATE_WINDOW_MS = 60 * 60 * 1000;
+const MAX_CHALLENGES_PER_WINDOW = 10;
 async function createAdRewardChallenge(db, uid) {
   if (typeof uid !== "string" || !uid.trim()) {
     throw httpError(401, "Invalid user");
@@ -229,23 +231,75 @@ async function createAdRewardChallenge(db, uid) {
   };
 }
 
-async function processAdMobSsvCallback(db, originalUrl) {
-  const params = await verifyAdMobSignature(originalUrl);
 
-  const transactionId = params.get("transaction_id");
-  const customData = params.get("custom_data");
-  const rewardAmount = params.get("reward_amount");
-  const rewardItem = params.get("reward_item");
-  const timestamp = params.get("timestamp");
-  const adUnit = params.get("ad_unit");
-
-  const expectedAdUnit = process.env.ADMOB_REWARDED_AD_UNIT_ID;
-  const expectedRewardItem =
-    process.env.ADMOB_REWARD_ITEM || "free_points";
-
-  if (!expectedAdUnit) {
-    throw new Error("Missing ADMOB_REWARDED_AD_UNIT_ID");
+async function createAdRewardChallenge(db, uid) {
+  if (typeof uid !== "string" || !uid.trim()) {
+    throw httpError(401, "Invalid user");
   }
+
+  const now = Date.now();
+
+  const limitRef = db
+    .collection("adRewardChallengeLimits")
+    .doc(uid);
+
+  const token = crypto.randomBytes(32).toString("hex");
+  const tokenHash = sha256(token);
+
+  const challengeRef = db
+    .collection("adRewardChallenges")
+    .doc(tokenHash);
+
+  await db.runTransaction(async (transaction) => {
+    const limitDoc = await transaction.get(limitRef);
+
+    let windowStart = now;
+    let count = 0;
+
+    if (limitDoc.exists) {
+      const data = limitDoc.data();
+
+      windowStart = data.windowStart;
+      count = data.count;
+
+      if (
+        !Number.isSafeInteger(windowStart) ||
+        !Number.isSafeInteger(count) ||
+        count < 0
+      ) {
+        throw httpError(500, "Invalid challenge limit data");
+      }
+
+      if (now - windowStart >= CHALLENGE_RATE_WINDOW_MS) {
+        windowStart = now;
+        count = 0;
+      }
+    }
+
+    if (count >= MAX_CHALLENGES_PER_WINDOW) {
+      throw httpError(429, "Too many challenge requests");
+    }
+
+    transaction.create(challengeRef, {
+      uid,
+      status: "pending",
+      createdAt: new Date(now),
+      expiresAt: new Date(now + CHALLENGE_LIFETIME_MS)
+    });
+
+    transaction.set(limitRef, {
+      windowStart,
+      count: count + 1,
+      updatedAt: new Date(now)
+    });
+  });
+
+  return {
+    success: true,
+    customData: token,
+    expiresInSeconds: CHALLENGE_LIFETIME_MS / 1000
+  };
+}
 
   if (
     !transactionId ||
