@@ -203,33 +203,6 @@ function normalizeGoogleTimestamp(value) {
 
 const CHALLENGE_RATE_WINDOW_MS = 60 * 60 * 1000;
 const MAX_CHALLENGES_PER_WINDOW = 10;
-async function createAdRewardChallenge(db, uid) {
-  if (typeof uid !== "string" || !uid.trim()) {
-    throw httpError(401, "Invalid user");
-  }
-
-  const token = crypto.randomBytes(32).toString("hex");
-  const tokenHash = sha256(token);
-
-  const challengeRef = db
-    .collection("adRewardChallenges")
-    .doc(tokenHash);
-
-  const now = Date.now();
-
-  await challengeRef.create({
-    uid,
-    status: "pending",
-    createdAt: new Date(now),
-    expiresAt: new Date(now + CHALLENGE_LIFETIME_MS)
-  });
-
-  return {
-    success: true,
-    customData: token,
-    expiresInSeconds: CHALLENGE_LIFETIME_MS / 1000
-  };
-}
 
 
 async function createAdRewardChallenge(db, uid) {
