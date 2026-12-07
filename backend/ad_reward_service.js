@@ -9,10 +9,14 @@ const GOOGLE_KEYS_URL =
 const REWARD_POINTS = 4;
 const DAILY_AD_LIMIT = 5;
 const AD_REWARD_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
 const CHALLENGE_LIFETIME_MS = 60 * 60 * 1000;
 const MAX_CALLBACK_AGE_MS = 48 * 60 * 60 * 1000;
 const MAX_FUTURE_SKEW_MS = 5 * 60 * 1000;
 const GOOGLE_KEYS_CACHE_MS = 24 * 60 * 60 * 1000;
+
+const CHALLENGE_RATE_WINDOW_MS = 60 * 60 * 1000;
+const MAX_CHALLENGES_PER_WINDOW = 10;
 
 let cachedKeys = null;
 let cachedKeysAt = 0;
@@ -183,7 +187,6 @@ function normalizeGoogleTimestamp(value) {
     throw httpError(400, "Invalid reward timestamp");
   }
 
-  // Google's published example uses a larger timestamp scale.
   const timestampMs =
     numericValue > 100000000000000
       ? Math.floor(numericValue / 1000)
@@ -202,9 +205,60 @@ function normalizeGoogleTimestamp(value) {
   return timestampMs;
 }
 
-const CHALLENGE_RATE_WINDOW_MS = 60 * 60 * 1000;
-const MAX_CHALLENGES_PER_WINDOW = 10;
+async function getAdRewardStatus(db, uid) {
+  if (typeof uid !== "string" || !uid.trim()) {
+    throw httpError(401, "Invalid user");
+  }
 
+  const limitRef = db.collection("adRewardLimits").doc(uid);
+  const snapshot = await limitRef.get();
+
+  const now = Date.now();
+
+  if (!snapshot.exists) {
+    return {
+      success: true,
+      remainingAds: DAILY_AD_LIMIT,
+      limit: DAILY_AD_LIMIT,
+      cooldownActive: false,
+      cooldownUntil: null,
+      remainingSeconds: 0
+    };
+  }
+
+  const data = snapshot.data();
+
+  if (
+    !Number.isSafeInteger(data.count) ||
+    data.count < 0 ||
+    data.count > DAILY_AD_LIMIT ||
+    (data.cooldownUntil !== null &&
+      data.cooldownUntil !== undefined &&
+      !Number.isSafeInteger(data.cooldownUntil))
+  ) {
+    throw httpError(500, "Invalid ad reward limit data");
+  }
+
+  const cooldownUntil = data.cooldownUntil || null;
+  const cooldownActive =
+    data.count >= DAILY_AD_LIMIT &&
+    cooldownUntil !== null &&
+    now < cooldownUntil;
+
+  const currentCount = cooldownActive ? DAILY_AD_LIMIT :
+    (cooldownUntil && now >= cooldownUntil ? 0 : data.count);
+
+  return {
+    success: true,
+    remainingAds: DAILY_AD_LIMIT - currentCount,
+    limit: DAILY_AD_LIMIT,
+    cooldownActive,
+    cooldownUntil: cooldownActive ? cooldownUntil : null,
+    remainingSeconds: cooldownActive
+      ? Math.ceil((cooldownUntil - now) / 1000)
+      : 0
+  };
+}
 
 async function createAdRewardChallenge(db, uid) {
   if (typeof uid !== "string" || !uid.trim()) {
@@ -213,8 +267,12 @@ async function createAdRewardChallenge(db, uid) {
 
   const now = Date.now();
 
-  const limitRef = db
+  const challengeLimitRef = db
     .collection("adRewardChallengeLimits")
+    .doc(uid);
+
+  const rewardLimitRef = db
+    .collection("adRewardLimits")
     .doc(uid);
 
   const token = crypto.randomBytes(32).toString("hex");
@@ -225,33 +283,58 @@ async function createAdRewardChallenge(db, uid) {
     .doc(tokenHash);
 
   await db.runTransaction(async (transaction) => {
-    const limitDoc = await transaction.get(limitRef);
+    const [challengeLimitDoc, rewardLimitDoc] = await Promise.all([
+      transaction.get(challengeLimitRef),
+      transaction.get(rewardLimitRef)
+    ]);
 
     let windowStart = now;
-    let count = 0;
+    let challengeCount = 0;
 
-    if (limitDoc.exists) {
-      const data = limitDoc.data();
+    if (challengeLimitDoc.exists) {
+      const data = challengeLimitDoc.data();
 
       windowStart = data.windowStart;
-      count = data.count;
+      challengeCount = data.count;
 
       if (
         !Number.isSafeInteger(windowStart) ||
-        !Number.isSafeInteger(count) ||
-        count < 0
+        !Number.isSafeInteger(challengeCount) ||
+        challengeCount < 0
       ) {
         throw httpError(500, "Invalid challenge limit data");
       }
 
       if (now - windowStart >= CHALLENGE_RATE_WINDOW_MS) {
         windowStart = now;
-        count = 0;
+        challengeCount = 0;
       }
     }
 
-    if (count >= MAX_CHALLENGES_PER_WINDOW) {
+    if (challengeCount >= MAX_CHALLENGES_PER_WINDOW) {
       throw httpError(429, "Too many challenge requests");
+    }
+
+    if (rewardLimitDoc.exists) {
+      const rewardData = rewardLimitDoc.data();
+
+      if (
+        !Number.isSafeInteger(rewardData.count) ||
+        rewardData.count < 0 ||
+        rewardData.count > DAILY_AD_LIMIT
+      ) {
+        throw httpError(500, "Invalid ad reward limit data");
+      }
+
+      const cooldownUntil = rewardData.cooldownUntil || null;
+
+      if (
+        rewardData.count >= DAILY_AD_LIMIT &&
+        cooldownUntil !== null &&
+        now < cooldownUntil
+      ) {
+        throw httpError(429, "Ad reward cooldown active");
+      }
     }
 
     transaction.create(challengeRef, {
@@ -261,9 +344,9 @@ async function createAdRewardChallenge(db, uid) {
       expiresAt: new Date(now + CHALLENGE_LIFETIME_MS)
     });
 
-    transaction.set(limitRef, {
+    transaction.set(challengeLimitRef, {
       windowStart,
-      count: count + 1,
+      count: challengeCount + 1,
       updatedAt: new Date(now)
     });
   });
@@ -277,12 +360,6 @@ async function createAdRewardChallenge(db, uid) {
 
 async function processAdMobSsvCallback(db, originalUrl) {
   const params = await verifyAdMobSignature(originalUrl);
-  const expectedAdUnitForLog = process.env.ADMOB_REWARDED_AD_UNIT_ID;
-
-  console.info("RAYID AdMob SSV ad unit diagnostic:", {
-    receivedAdUnit: params.get("ad_unit"),
-    configuredAdUnit: expectedAdUnitForLog || null
-  });
 
   const verificationTestUserId = process.env.ADMOB_SSV_TEST_USER_ID;
 
@@ -290,7 +367,9 @@ async function processAdMobSsvCallback(db, originalUrl) {
     verificationTestUserId &&
     params.get("user_id") === verificationTestUserId
   ) {
-    console.info("RAYID AdMob SSV URL verification test accepted without credit.");
+    console.info(
+      "RAYID AdMob SSV URL verification test accepted without credit."
+    );
 
     return {
       success: true,
@@ -298,6 +377,7 @@ async function processAdMobSsvCallback(db, originalUrl) {
       credited: false
     };
   }
+
   const transactionId = params.get("transaction_id");
   const customData = params.get("custom_data");
   const rewardAmount = params.get("reward_amount");
@@ -312,30 +392,33 @@ async function processAdMobSsvCallback(db, originalUrl) {
   if (!expectedAdUnit) {
     throw new Error("Missing ADMOB_REWARDED_AD_UNIT_ID");
   }
-const callbackChecks = {
-  transactionIdPresent: typeof transactionId === "string" && transactionId.length > 0,
-  transactionIdFormatValid:
-    typeof transactionId === "string" &&
-    /^[a-f0-9]{1,128}$/i.test(transactionId),
 
-  customDataPresent: typeof customData === "string" && customData.length > 0,
-  customDataFormatValid:
-    typeof customData === "string" &&
-    /^[a-f0-9]{64}$/.test(customData),
+  const callbackChecks = {
+    transactionIdPresent:
+      typeof transactionId === "string" && transactionId.length > 0,
+    transactionIdFormatValid:
+      typeof transactionId === "string" &&
+      /^[a-f0-9]{1,128}$/i.test(transactionId),
+    customDataPresent:
+      typeof customData === "string" && customData.length > 0,
+    customDataFormatValid:
+      typeof customData === "string" &&
+      /^[a-f0-9]{64}$/.test(customData),
+    rewardAmountMatches: rewardAmount === String(REWARD_POINTS),
+    rewardItemMatches: rewardItem === expectedRewardItem,
+    adUnitMatches: adUnit === expectedAdUnit
+  };
 
-  rewardAmountMatches: rewardAmount === String(REWARD_POINTS),
-  rewardItemMatches: rewardItem === expectedRewardItem,
-  adUnitMatches: adUnit === expectedAdUnit,
-};
+  console.info("RAYID AdMob SSV field checks:", callbackChecks);
 
-console.warn("RAYID AdMob SSV field checks:", callbackChecks);
-
-if (Object.values(callbackChecks).some((matches) => !matches)) {
-  throw httpError(400, "Invalid reward callback data");
-}
+  if (Object.values(callbackChecks).some((value) => !value)) {
+    throw httpError(400, "Invalid reward callback data");
+  }
 
   const eventTime = normalizeGoogleTimestamp(timestamp);
   const tokenHash = sha256(customData);
+  const day = new Date(eventTime).toISOString().slice(0, 10);
+  const now = Date.now();
 
   const challengeRef = db
     .collection("adRewardChallenges")
@@ -344,11 +427,10 @@ if (Object.values(callbackChecks).some((matches) => !matches)) {
   const claimRef = db
     .collection("adRewardClaims")
     .doc(transactionId);
-const walletTransactionRef = db
-  .collection("walletTransactions")
-  .doc(`admob_${transactionId}`);
-  const day = new Date(eventTime).toISOString().slice(0, 10);
-  const now = Date.now();
+
+  const walletTransactionRef = db
+    .collection("walletTransactions")
+    .doc(`admob_${transactionId}`);
 
   const result = await db.runTransaction(async (transaction) => {
     const claimSnapshot = await transaction.get(claimRef);
@@ -377,7 +459,6 @@ const walletTransactionRef = db
     const challengeCreatedAt = challenge.createdAt.toMillis();
     const challengeExpiresAt = challenge.expiresAt.toMillis();
 
-    // Check the ad event time, not the callback arrival time.
     if (
       eventTime < challengeCreatedAt - 2 * 60 * 1000 ||
       eventTime > challengeExpiresAt
@@ -387,7 +468,88 @@ const walletTransactionRef = db
 
     const uid = challenge.uid;
 
-    
+    const limitRef = db.collection("adRewardLimits").doc(uid);
+    const walletRef = db.collection("walletAccounts").doc(uid);
+
+    const [limitSnapshot, walletSnapshot] = await Promise.all([
+      transaction.get(limitRef),
+      transaction.get(walletRef)
+    ]);
+
+    const limitData = limitSnapshot.exists
+      ? limitSnapshot.data()
+      : {
+          count: 0,
+          cooldownUntil: null,
+          lastEventTime: null
+        };
+
+    let currentCount = limitData.count;
+    let cooldownUntil = limitData.cooldownUntil || null;
+    const lastEventTime = limitData.lastEventTime || null;
+
+    if (
+      !Number.isSafeInteger(currentCount) ||
+      currentCount < 0 ||
+      currentCount > DAILY_AD_LIMIT ||
+      (cooldownUntil !== null &&
+        !Number.isSafeInteger(cooldownUntil)) ||
+      (lastEventTime !== null &&
+        !Number.isSafeInteger(lastEventTime))
+    ) {
+      throw new Error("Invalid ad reward limit data");
+    }
+
+    function rejectReward(reason) {
+      transaction.create(claimRef, {
+        uid,
+        transactionId,
+        points: 0,
+        status: "rejected",
+        reason,
+        createdAt: new Date(now),
+        eventTime: new Date(eventTime),
+        day
+      });
+
+      transaction.update(challengeRef, {
+        status: "rejected",
+        completedAt: new Date(now),
+        transactionId
+      });
+
+      return reason;
+    }
+
+    if (
+      cooldownUntil !== null &&
+      now < cooldownUntil
+    ) {
+      return rejectReward("cooldown_active");
+    }
+
+    if (
+      cooldownUntil !== null &&
+      now >= cooldownUntil
+    ) {
+      if (eventTime < cooldownUntil) {
+        return rejectReward("event_during_cooldown");
+      }
+
+      currentCount = 0;
+      cooldownUntil = null;
+    }
+
+    if (
+      lastEventTime !== null &&
+      eventTime < lastEventTime
+    ) {
+      return rejectReward("out_of_order_event");
+    }
+
+    if (currentCount >= DAILY_AD_LIMIT) {
+      return rejectReward("limit_reached");
+    }
 
     const wallet = walletSnapshot.exists
       ? walletSnapshot.data()
@@ -416,6 +578,13 @@ const walletTransactionRef = db
       throw new Error("Invalid wallet structure or balance");
     }
 
+    const nextCount = currentCount + 1;
+
+    const nextCooldownUntil =
+      nextCount === DAILY_AD_LIMIT
+        ? eventTime + AD_REWARD_COOLDOWN_MS
+        : null;
+
     transaction.create(claimRef, {
       uid,
       transactionId,
@@ -434,10 +603,11 @@ const walletTransactionRef = db
       transactionId
     });
 
-    transaction.set(dailyRef, {
+    transaction.set(limitRef, {
       uid,
-      day,
-      count: currentCount + 1,
+      count: nextCount,
+      lastEventTime: eventTime,
+      cooldownUntil: nextCooldownUntil,
       updatedAt: new Date(now)
     });
 
@@ -458,7 +628,7 @@ const walletTransactionRef = db
       });
     }
 
-       transaction.set(walletTransactionRef, {
+    transaction.create(walletTransactionRef, {
       userId: uid,
       type: "ad_reward",
       asset: "freePoints",
@@ -472,14 +642,17 @@ const walletTransactionRef = db
     });
 
     return "credited";
-  }); 
+  });
 
-return {
-  success: true,
-  result
-};
+  return {
+    success: true,
+    result,
+    credited: result === "credited"
+  };
 }
+
 module.exports = {
   createAdRewardChallenge,
-  processAdMobSsvCallback
+  processAdMobSsvCallback,
+  getAdRewardStatus
 };
