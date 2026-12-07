@@ -149,11 +149,8 @@ class _AdsRewardsScreenState extends State<AdsRewardsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          _buildAdTile(
-            AppStrings.get(widget.lang, 'unlimitedAd'),
-          ),
-          _buildAdTile(
-            AppStrings.get(widget.lang, 'featuredAd'),
+                    _buildAdTile(
+            widget.lang == 'ar' ? 'نقاط مجانية' : 'Free Points',
           ),
         ],
       ),
