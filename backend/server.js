@@ -10,10 +10,11 @@ const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
    const {
   createAdRewardChallenge,
-  processAdMobSsvCallback
-} = require("./ad_reward_service"); 
-const app = express();
+  processAdMobSsvCallback,
+  getAdRewardStatus
+} = require("./ad_reward_service");
 
+const app = express();
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
 app.use(helmet());
