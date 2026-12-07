@@ -271,6 +271,21 @@ app.post(
   })
 );
 
+
+// عرض حالة مكافآت الإعلانات للمستخدم المسجّل
+app.get(
+  "/ads/reward/status",
+  requireFirebaseAuth,
+  asyncRoute(async (req, res) => {
+    res.set("Cache-Control", "no-store");
+
+    const status = await getAdRewardStatus(db, req.user.uid);
+
+    return res.status(200).json(status);
+  })
+);
+
+
 // استقبال تحقق Google AdMob SSV
 app.get(
   "/ads/admob/ssv",
