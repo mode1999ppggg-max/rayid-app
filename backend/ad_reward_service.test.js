@@ -300,34 +300,66 @@ test("rejects a callback with an invalid challenge", async () => {
   assert.equal(db.data.has("walletAccounts/test-user"), false);
 });
 
-test("enforces the five-ad daily limit", async () => {
+
+test("enforces five ads and a 24-hour cooldown", async () => {
   const db = new MemoryFirestore();
 
-  for (let i = 1; i <= 6; i++) {
-    const challenge = await makeChallenge(db);
+  const realDateNow = Date.now;
+  let fakeNow = realDateNow();
 
-    const result = await processAdMobSsvCallback(
-      db,
-      makeCallback(
-        challenge.customData,
-        `d${i}`
-      )
+  Date.now = () => fakeNow;
+
+  try {
+    for (let i = 1; i <= 5; i++) {
+      const challenge = await makeChallenge(db);
+
+      const result = await processAdMobSsvCallback(
+        db,
+        makeCallback(challenge.customData, `d${i}`)
+      );
+
+      assert.equal(result.result, "credited");
+    }
+
+    const wallet = db.data.get("walletAccounts/test-user");
+    const limit = db.data.get("adRewardLimits/test-user");
+
+    assert.equal(wallet.freePoints, 20);
+    assert.equal(limit.count, 5);
+    assert.equal(
+      limit.cooldownUntil,
+      fakeNow + 24 * 60 * 60 * 1000
     );
 
-    if (i <= 5) {
-      assert.equal(result.result, "credited");
-    } else {
-      assert.equal(result.result, "daily_limit");
-    }
+    await assert.rejects(
+      () => makeChallenge(db),
+      {
+        status: 429,
+        message: "Ad reward cooldown active"
+      }
+    );
+
+    // تقديم الوقت 24 ساعة بالضبط
+    fakeNow += 24 * 60 * 60 * 1000;
+
+    const newChallenge = await makeChallenge(db);
+
+    const newResult = await processAdMobSsvCallback(
+      db,
+      makeCallback(newChallenge.customData, "d6")
+    );
+
+    assert.equal(newResult.result, "credited");
+
+    const updatedWallet = db.data.get("walletAccounts/test-user");
+    const updatedLimit = db.data.get("adRewardLimits/test-user");
+
+    assert.equal(updatedWallet.freePoints, 24);
+    assert.equal(updatedLimit.count, 1);
+    assert.equal(updatedLimit.cooldownUntil, null);
+  } finally {
+    Date.now = realDateNow;
   }
-
-  const wallet = db.data.get("walletAccounts/test-user");
-  const daily = [...db.data.entries()].find(
-    ([path]) => path.startsWith("adRewardDaily/")
-  );
-
-  assert.equal(wallet.freePoints, 20);
-  assert.equal(daily[1].count, 5);
 });
 
 test("rejects a callback with an incorrect reward amount", async () => {
