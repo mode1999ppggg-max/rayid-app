@@ -387,55 +387,7 @@ const walletTransactionRef = db
 
     const uid = challenge.uid;
 
-    const dailyRef = db
-      .collection("adRewardDaily")
-      .doc(`${uid}_${day}`);
-
-    const walletRef = db
-      .collection("walletAccounts")
-      .doc(uid);
-
-    const [dailySnapshot, walletSnapshot] = await Promise.all([
-      transaction.get(dailyRef),
-      transaction.get(walletRef)
-    ]);
-
-    const dailyData = dailySnapshot.exists
-      ? dailySnapshot.data()
-      : {};
-
-    const currentCount = dailySnapshot.exists
-      ? dailyData.count
-      : 0;
-
-    if (
-      !Number.isSafeInteger(currentCount) ||
-      currentCount < 0 ||
-      currentCount > DAILY_AD_LIMIT
-    ) {
-      throw new Error("Invalid daily reward counter");
-    }
-
-    if (currentCount >= DAILY_AD_LIMIT) {
-      transaction.create(claimRef, {
-        uid,
-        transactionId,
-        points: 0,
-        status: "rejected",
-        reason: "daily_limit",
-        createdAt: new Date(now),
-        eventTime: new Date(eventTime),
-        day
-      });
-
-      transaction.update(challengeRef, {
-        status: "rejected",
-        completedAt: new Date(now),
-        transactionId
-      });
-
-      return "daily_limit";
-    }
+    
 
     const wallet = walletSnapshot.exists
       ? walletSnapshot.data()
