@@ -140,26 +140,33 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         backgroundColor: const Color(0xff090711),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+  padding: const EdgeInsets.all(16),
+  children: [
+    Center(
+      child: Stack(
         children: [
-          Center(
-            child: Stack(
-              children: [
-                CircleAvatar(
-                  radius: 55,
-                  backgroundColor: const Color(0xff171225),
-                  backgroundImage: _selectedImage != null
+          GestureDetector(
+            onTap: _pickProfileImage,
+            child:
+          ),
+        ],
+      ),
+    ),
+    CircleAvatar( 
+      radius: 55,
+     backgroundColor: const Color(0xff171225),
+     backgroundImage: _selectedImage != null
     ? FileImage(_selectedImage!) as ImageProvider<Object>?
-    : (widget.userModel.profileImageUrl != null &&
-            widget.userModel.profileImageUrl!.isNotEmpty
-        ? NetworkImage(widget.userModel.profileImageUrl!)
-            as ImageProvider<Object>?
-        : (widget.userModel.profileImageBase64 != null &&
-                widget.userModel.profileImageBase64!.isNotEmpty
+   : (widget.userModel.profileImageUrl != null &&
+     widget.userModel.profileImageUrl!.isNotEmpty
+    ? NetworkImage(widget.userModel.profileImageUrl!)
+     as ImageProvider<Object>?
+    : (widget.userModel.profileImageBase64 != null &&
+        widget.userModel.profileImageBase64!.isNotEmpty
             ? MemoryImage(
-                base64Decode(widget.userModel.profileImageBase64!),
-              ) as ImageProvider<Object>?
-            : null)),
+     base64Decode(widget.userModel.profileImageBase64!),
+    ) as ImageProvider<Object>?
+                      : null)),
 child: _selectedImage == null &&
         (widget.userModel.profileImageUrl == null ||
             widget.userModel.profileImageUrl!.isEmpty) &&
