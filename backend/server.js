@@ -1,4 +1,3 @@
-
 "use strict";
 
 const express = require("express");
@@ -25,6 +24,9 @@ const profileImageUpload = multer({
     files: 1
   },
   fileFilter: (req, file, callback) => {
+    // تسجيل نوع الصورة المرسل من التطبيق للتشخيص
+    console.log("RAYID profile upload MIME:", file.mimetype);
+
     const allowedTypes = [
       "image/jpeg",
       "image/png",
@@ -79,6 +81,7 @@ const OTP_HMAC_SECRET = requiredEnv("OTP_HMAC_SECRET");
 const RESEND_API_KEY = requiredEnv("RESEND_API_KEY");
 const RESEND_FROM_EMAIL = requiredEnv("RESEND_FROM_EMAIL");
 const IMAGEKIT_PRIVATE_KEY = requiredEnv("IMAGEKIT_PRIVATE_KEY");
+
 if (Buffer.byteLength(OTP_HMAC_SECRET, "utf8") < 32) {
   throw new Error("OTP_HMAC_SECRET must contain at least 32 bytes");
 }
@@ -205,6 +208,7 @@ function httpError(status, message) {
   error.status = status;
   return error;
 }
+
 // التحقق من محتوى الصورة الحقيقي
 async function validateProfileImage(req, res, next) {
   try {
@@ -813,8 +817,6 @@ app.post(
   })
 );
 
-
-
 // رفع صورة الملف الشخصي للمستخدم المسجل
 app.post(
   "/profile/image",
@@ -839,7 +841,6 @@ app.post(
     });
   })
 );
-
 
 // المسارات غير الموجودة
 app.use((req, res) => {
