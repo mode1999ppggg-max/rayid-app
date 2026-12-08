@@ -24,23 +24,11 @@ const profileImageUpload = multer({
     files: 1
   },
   fileFilter: (req, file, callback) => {
-    // تسجيل نوع الصورة المرسل من التطبيق للتشخيص
-    console.log("RAYID profile upload MIME:", file.mimetype);
+  console.log("RAYID profile upload MIME:", file.mimetype);
+  callback(null, true);
+}
 
-    const allowedTypes = [
-      "image/jpeg",
-      "image/png",
-      "image/webp"
-    ];
-
-    if (!allowedTypes.includes(file.mimetype)) {
-      return callback(
-        httpError(400, "نوع الصورة غير مدعوم")
-      );
-    }
-
-    callback(null, true);
-  }
+    
 });
 
 const app = express();
