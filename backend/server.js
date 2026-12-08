@@ -231,6 +231,73 @@ async function validateProfileImage(req, res, next) {
     next(error);
   }
 }
+
+// رفع صورة الملف الشخصي إلى ImageKit
+async function uploadProfileImageToImageKit(req) {
+  const extensions = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp"
+  };
+
+  const extension = extensions[req.profileImageMimeType];
+
+  if (!extension) {
+    throw httpError(400, "نوع الصورة غير مدعوم");
+  }
+
+  const fileName = `profile-${req.user.uid}-${crypto.randomUUID()}.${extension}`;
+
+  const formData = new FormData();
+
+  formData.append(
+    "file",
+    new Blob([req.file.buffer], {
+      type: req.profileImageMimeType
+    }),
+    fileName
+  );
+
+  formData.append("fileName", fileName);
+  formData.append("folder", "/rayid/profiles");
+
+  const authorization = Buffer
+    .from(`${IMAGEKIT_PRIVATE_KEY}:`)
+    .toString("base64");
+
+  let response;
+
+  try {
+    response = await fetch(
+      "https://upload.imagekit.io/api/v1/files/upload",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Basic ${authorization}`
+        },
+        body: formData
+      }
+    );
+  } catch {
+    throw httpError(502, "تعذر الاتصال بخدمة تخزين الصور");
+  }
+
+  const result = await response.json().catch(() => null);
+
+  if (
+    !response.ok ||
+    typeof result?.url !== "string" ||
+    typeof result?.fileId !== "string"
+  ) {
+    throw httpError(502, "فشل رفع الصورة إلى خدمة التخزين");
+  }
+
+  return {
+    url: result.url,
+    fileId: result.fileId
+  };
+}
+
 function normalizeEmail(email) {
   if (typeof email !== "string") {
     throw httpError(400, "البريد الإلكتروني غير صالح");
@@ -745,6 +812,34 @@ app.post(
     });
   })
 );
+
+
+
+// رفع صورة الملف الشخصي للمستخدم المسجل
+app.post(
+  "/profile/image",
+  requireFirebaseAuth,
+  profileImageUpload.single("image"),
+  validateProfileImage,
+  asyncRoute(async (req, res) => {
+    const uploadedImage = await uploadProfileImageToImageKit(req);
+
+    await db.collection("users").doc(req.user.uid).set(
+      {
+        photoUrl: uploadedImage.url,
+        imageKitFileId: uploadedImage.fileId,
+        updatedAt: Timestamp.now()
+      },
+      { merge: true }
+    );
+
+    return res.status(200).json({
+      success: true,
+      photoUrl: uploadedImage.url
+    });
+  })
+);
+
 
 // المسارات غير الموجودة
 app.use((req, res) => {
