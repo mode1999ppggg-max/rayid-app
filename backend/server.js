@@ -205,7 +205,32 @@ function httpError(status, message) {
   error.status = status;
   return error;
 }
+// التحقق من محتوى الصورة الحقيقي
+async function validateProfileImage(req, res, next) {
+  try {
+    if (!req.file || !Buffer.isBuffer(req.file.buffer)) {
+      throw httpError(400, "الصورة غير موجودة أو غير صالحة");
+    }
 
+    const detectedType = await FileType.fromBuffer(req.file.buffer);
+
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ];
+
+    if (!detectedType || !allowedTypes.includes(detectedType.mime)) {
+      throw httpError(400, "محتوى الصورة غير مدعوم");
+    }
+
+    req.profileImageMimeType = detectedType.mime;
+
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
 function normalizeEmail(email) {
   if (typeof email !== "string") {
     throw httpError(400, "البريد الإلكتروني غير صالح");
