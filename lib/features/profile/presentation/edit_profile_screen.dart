@@ -169,9 +169,13 @@ child: _selectedImage == null &&
         Icons.person,
         size: 55,
         color: Color(0xffFFD166),
-      )
-    : null,
-),
+            )
+           : null,
+              ),
+       
+              ],
+            ),
+          ),     
           const SizedBox(height: 24),
           TextField(
             controller: _nameController,
