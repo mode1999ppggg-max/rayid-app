@@ -1,5 +1,22 @@
 
 "use strict";
+
+const express = require("express");
+const helmet = require("helmet");
+const multer = require("multer");
+const crypto = require("crypto");
+
+const { initializeApp, cert, getApps } = require("firebase-admin/app");
+const { getFirestore, Timestamp } = require("firebase-admin/firestore");
+const { getAuth } = require("firebase-admin/auth");
+
+const {
+  createAdRewardChallenge,
+  processAdMobSsvCallback,
+  getAdRewardStatus
+} = require("./ad_reward_service");
+
+// استقبال صور الملفات الشخصية
 const profileImageUpload = multer({
   storage: multer.memoryStorage(),
   limits: {
@@ -22,19 +39,6 @@ const profileImageUpload = multer({
     callback(null, true);
   }
 });
-const express = require("express");
-const helmet = require("helmet");
-const multer = require("multer");
-const crypto = require("crypto");
-
-const { initializeApp, cert, getApps } = require("firebase-admin/app");
-const { getFirestore, Timestamp } = require("firebase-admin/firestore");
-const { getAuth } = require("firebase-admin/auth");
-   const {
-  createAdRewardChallenge,
-  processAdMobSsvCallback,
-  getAdRewardStatus
-} = require("./ad_reward_service");
 
 const app = express();
 app.disable("x-powered-by");
@@ -222,7 +226,6 @@ function generateOtp() {
   return crypto.randomInt(0, 1000000).toString().padStart(6, "0");
 }
 
-
 async function sendOtpEmail(email, otp) {
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -255,7 +258,6 @@ async function sendOtpEmail(email, otp) {
   console.log("RAYID email accepted by Resend:", result.id);
 }
 
-
 function asyncRoute(handler) {
   return (req, res, next) => {
     Promise.resolve(handler(req, res, next)).catch(next);
@@ -270,6 +272,7 @@ app.get("/health", (req, res) => {
     status: "healthy"
   });
 });
+
 // فحص اتصال Firestore
 app.get("/health/firestore", asyncRoute(async (req, res) => {
   await db.collection("_healthChecks").limit(1).get();
@@ -293,7 +296,6 @@ app.post(
   })
 );
 
-
 // عرض حالة مكافآت الإعلانات للمستخدم المسجّل
 app.get(
   "/ads/reward/status",
@@ -306,7 +308,6 @@ app.get(
     return res.status(200).json(status);
   })
 );
-
 
 // استقبال تحقق Google AdMob SSV
 app.get(
@@ -656,6 +657,7 @@ app.post(
     }
   })
 );
+
 // قراءة أرصدة المحفظة للمستخدم المسجل فقط
 app.post(
   "/wallet",
@@ -669,26 +671,27 @@ app.post(
     const walletRef = db
       .collection("walletAccounts")
       .doc(req.user.uid);
-const wallet = await db.runTransaction(async (transaction) => {
-  const snapshot = await transaction.get(walletRef);
 
-  if (!snapshot.exists) {
-    const initialWallet = {
-      freePoints: 0,
-      premiumPoints: 0,
-      creatorEarningsCents: 0,
-      earningsCurrency: "USD",
-      schemaVersion: 1,
-      createdAt: Timestamp.now(),
-      updatedAt: Timestamp.now()
-    };
+    const wallet = await db.runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(walletRef);
 
-    transaction.create(walletRef, initialWallet);
-    return initialWallet;
-  }
+      if (!snapshot.exists) {
+        const initialWallet = {
+          freePoints: 0,
+          premiumPoints: 0,
+          creatorEarningsCents: 0,
+          earningsCurrency: "USD",
+          schemaVersion: 1,
+          createdAt: Timestamp.now(),
+          updatedAt: Timestamp.now()
+        };
 
-  return snapshot.data();
-});
+        transaction.create(walletRef, initialWallet);
+        return initialWallet;
+      }
+
+      return snapshot.data();
+    });
 
     const balances = {
       freePoints: wallet.freePoints,
@@ -716,6 +719,7 @@ const wallet = await db.runTransaction(async (transaction) => {
     });
   })
 );
+
 // المسارات غير الموجودة
 app.use((req, res) => {
   res.status(404).json({
@@ -723,7 +727,6 @@ app.use((req, res) => {
     message: "المسار غير موجود"
   });
 });
-
 
 // معالجة الأخطاء
 app.use((error, req, res, next) => {
