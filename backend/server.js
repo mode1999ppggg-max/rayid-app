@@ -1,6 +1,27 @@
 
 "use strict";
+const profileImageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 2 * 1024 * 1024,
+    files: 1
+  },
+  fileFilter: (req, file, callback) => {
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ];
 
+    if (!allowedTypes.includes(file.mimetype)) {
+      return callback(
+        httpError(400, "نوع الصورة غير مدعوم")
+      );
+    }
+
+    callback(null, true);
+  }
+});
 const express = require("express");
 const helmet = require("helmet");
 const multer = require("multer");
