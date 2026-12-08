@@ -210,7 +210,7 @@ Future<bool> changeLanguage(String langCode) async {
           '';
       userPhone = data['phone'] as String? ?? '';
       profileImageBase64 = data['photoBase64'] as String?;
-
+profileImageUrl = data['photoUrl'] as String?;
       final savedLanguage = data['language'] as String?;
       if (savedLanguage == 'ar' || savedLanguage == 'en') {
         currentLanguage = savedLanguage!;
@@ -364,67 +364,110 @@ Future<bool> changeLanguage(String langCode) async {
     notifyListeners();
   }
 
-  Future<String> uploadProfileImage(File image, String uid) async {
-    final bytes = await image.readAsBytes();
-    final encodedImage = base64Encode(bytes);
+  
+Future<String> uploadProfileImage(File image, String uid) async {
+  final firebaseUser = FirebaseAuth.instance.currentUser;
 
-    if (encodedImage.length > 700000) {
-      throw Exception('حجم الصورة كبير، اختر صورة أصغر');
-    }
-
-    return encodedImage;
+  if (firebaseUser == null || firebaseUser.uid != uid) {
+    throw Exception('يجب تسجيل الدخول أولاً');
   }
 
-  Future<void> updateProfile({
-    String? name,
-    String? username,
-    String? email,
-    String? phone,
-    File? image,
-  }) async {
-    final firebaseUser = FirebaseAuth.instance.currentUser;
+  final idToken = await firebaseUser.getIdToken();
 
-    if (firebaseUser == null) {
-      throw Exception('يجب تسجيل الدخول أولاً');
-    }
-
-    final Map<String, dynamic> updates = {
-      'updatedAt': FieldValue.serverTimestamp(),
-    };
-
-    if (name != null) {
-      updates['name'] = name.trim();
-    }
-
-    if (username != null) {
-      updates['username'] = username.trim();
-    }
-
-    if (phone != null) {
-      updates['phone'] = phone.trim();
-    }
-
-    if (image != null) {
-      updates['photoBase64'] =
-          await uploadProfileImage(image, firebaseUser.uid);
-    }
-
-    await FirebaseFirestore.instance
-        .collection('users')
-        .doc(firebaseUser.uid)
-        .update(updates);
-
-    if (name != null) userName = name.trim();
-    if (username != null) userUsername = username.trim();
-    if (phone != null) userPhone = phone.trim();
-
-    if (image != null) {
-      profileImageBase64 = updates['photoBase64'] as String?;
-      profileImage = image;
-    }
-
-    notifyListeners();
+  if (idToken == null || idToken.isEmpty) {
+    throw Exception('تعذر التحقق من حسابك');
   }
+
+  final request = http.MultipartRequest(
+    'POST',
+    Uri.parse(
+      'https://site--rayid-pay-backend--ty622yc4dpnn.code.run/profile/image',
+    ),
+  );
+
+  request.headers['Authorization'] = 'Bearer $idToken';
+
+  request.files.add(
+    await http.MultipartFile.fromPath('image', image.path),
+  );
+
+  final streamedResponse = await request.send();
+  final response = await http.Response.fromStream(streamedResponse);
+
+  final result = jsonDecode(response.body);
+
+  if (response.statusCode != 200 ||
+      result is! Map ||
+      result['success'] != true ||
+      result['photoUrl'] is! String) {
+    throw Exception(
+      result is Map
+          ? result['message'] ?? 'فشل رفع الصورة'
+          : 'فشل رفع الصورة',
+    );
+  }
+
+  return result['photoUrl'] as String;
+}
+
+
+  
+Future<void> updateProfile({
+  String? name,
+  String? username,
+  String? email,
+  String? phone,
+  File? image,
+}) async {
+  final firebaseUser = FirebaseAuth.instance.currentUser;
+
+  if (firebaseUser == null) {
+    throw Exception('يجب تسجيل الدخول أولاً');
+  }
+
+  final Map<String, dynamic> updates = {
+    'updatedAt': FieldValue.serverTimestamp(),
+  };
+
+  if (name != null) {
+    updates['name'] = name.trim();
+  }
+
+  if (username != null) {
+    updates['username'] = username.trim();
+  }
+
+  if (phone != null) {
+    updates['phone'] = phone.trim();
+  }
+
+  String? uploadedPhotoUrl;
+
+  if (image != null) {
+    uploadedPhotoUrl = await uploadProfileImage(
+      image,
+      firebaseUser.uid,
+    );
+  }
+
+  await FirebaseFirestore.instance
+      .collection('users')
+      .doc(firebaseUser.uid)
+      .update(updates);
+
+  if (name != null) userName = name.trim();
+  if (username != null) userUsername = username.trim();
+  if (phone != null) userPhone = phone.trim();
+
+  if (image != null) {
+    profileImageUrl = uploadedPhotoUrl;
+    profileImageBase64 = null;
+    profileImage = image;
+  }
+
+  notifyListeners();
+}
+
 
   void processWithdrawal(String method, String details, double amountIQD) {
     double deductedUSD = amountIQD / 1320;
