@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - render-backend
   workflow_dispatch:
 
 permissions:
@@ -28,7 +29,11 @@ jobs:
           cd functions
           npm install
           node --check index.js
-
+      - name: Audit Functions Dependencies
+        run: |
+          cd functions
+          npm audit --json > npm-audit-report.json || true
+          node -e "const r=require('./npm-audit-report.json'); console.log('Vulnerability Summary:', JSON.stringify(r.metadata?.vulnerabilities, null, 2)); for (const [n,v] of Object.entries(r.vulnerabilities || {})) console.log(n, '| Severity:', v.severity, '| Direct:', v.isDirect, '| Range:', v.range, '| Fix:', JSON.stringify(v.fixAvailable), '| Via:', v.via.map(x => typeof x === 'string' ? x : x.title).join('; '));"
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -41,9 +46,97 @@ jobs:
           flutter-version: '3.29.3'
           channel: stable
           cache: true
+      - name: Configure Flutter Gradle Repositories
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
 
+          flutter = Path(shutil.which("flutter")).resolve()
+          print("Flutter executable:", flutter)
+          print("Flutter SDK root:", flutter.parent.parent)
+
+          settings = flutter.parent.parent / "packages/flutter_tools/gradle/settings.gradle.kts"
+
+          if not settings.exists():
+              raise SystemExit("Flutter Gradle settings file not found.")
+
+          text = settings.read_text()
+          print(text)
+          PY
       - name: Create Android Structure
         run: flutter create --template=app --platforms=android --org com.rayid --project-name rayid_app .
+
+      - name: Configure AdMob Android App ID
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+
+          if not manifest.exists():
+              raise SystemExit("AndroidManifest.xml not found")
+
+          text = manifest.read_text()
+
+          app_open = re.search(r'<application\b[^>]*>', text)
+          if not app_open:
+              raise SystemExit("Application tag not found")
+
+          app_close = text.find("</application>", app_open.end())
+          if app_close == -1:
+              raise SystemExit("Application closing tag not found")
+
+          app_id = "ca-app-pub-8228503341286180~5356564495"
+          marker = 'com.google.android.gms.ads.APPLICATION_ID'
+
+          if marker in text:
+              tags = re.findall(r'<meta-data\b[^>]*/?>', text)
+              existing = next((tag for tag in tags if marker in tag), None)
+
+              if existing and app_id in existing:
+                  print("AdMob App ID already configured.")
+              else:
+                  raise SystemExit("An existing AdMob App ID needs inspection.")
+          else:
+              meta = (
+                  '\n        <meta-data '
+                  'android:name="com.google.android.gms.ads.APPLICATION_ID" '
+                  f'android:value="{app_id}"/>'
+              )
+              text = text[:app_close] + meta + '\n    ' + text[app_close:]
+              manifest.write_text(text)
+              print("AdMob App ID configured successfully.")
+          PY
+
+      - name: Update Kotlin Gradle Plugin
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          settings = Path("android/settings.gradle.kts")
+          if not settings.exists():
+              raise SystemExit("settings.gradle.kts not found")
+
+          text = settings.read_text()
+
+          pattern = r'id\(["\']org\.jetbrains\.kotlin\.android["\']\)\s+version\s+["\'][^"\']+["\']'
+
+          updated, count = re.subn(
+              pattern,
+              'id("org.jetbrains.kotlin.android") version "2.1.0"',
+              text,
+              count=1
+          )
+
+          if count != 1:
+              raise SystemExit("Could not find Kotlin plugin version to update")
+
+          settings.write_text(updated)
+          print("Kotlin Gradle Plugin updated to 2.1.0")
+          PY
 
       - name: Configure Image Cropper Android
         run: |
@@ -180,6 +273,20 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Install Android NDK
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ -z "$SDK_ROOT" ]; then
+            echo "Android SDK path not found"
+            exit 1
+          fi
+
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses
+          rm -rf "$SDK_ROOT/ndk/27.0.12077973"
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.0.12077973"
+
+          test -f "$SDK_ROOT/ndk/27.0.12077973/source.properties"
 
       - name: Verify Firebase Android Configuration
         run: |
