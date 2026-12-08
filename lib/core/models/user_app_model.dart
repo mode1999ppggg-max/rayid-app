@@ -6,7 +6,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-
+import 'package:http/http.dart' as http;
 class UserAppModel extends ChangeNotifier {
   bool isLoggedIn = FirebaseAuth.instance.currentUser != null;
   String currentLanguage = 'ar';
