@@ -78,7 +78,7 @@ function requiredEnv(name) {
 const OTP_HMAC_SECRET = requiredEnv("OTP_HMAC_SECRET");
 const RESEND_API_KEY = requiredEnv("RESEND_API_KEY");
 const RESEND_FROM_EMAIL = requiredEnv("RESEND_FROM_EMAIL");
-
+const IMAGEKIT_PRIVATE_KEY = requiredEnv("IMAGEKIT_PRIVATE_KEY");
 if (Buffer.byteLength(OTP_HMAC_SECRET, "utf8") < 32) {
   throw new Error("OTP_HMAC_SECRET must contain at least 32 bytes");
 }
