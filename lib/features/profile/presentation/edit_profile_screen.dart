@@ -147,42 +147,37 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         children: [
           GestureDetector(
             onTap: _pickProfileImage,
-            child:
+            child: CircleAvatar(
+              radius: 55,
+              backgroundColor: const Color(0xff171225),
+              backgroundImage: _selectedImage != null
+                  ? FileImage(_selectedImage!) as ImageProvider<Object>?
+                  : (widget.userModel.profileImageUrl != null &&
+                          widget.userModel.profileImageUrl!.isNotEmpty
+                      ? NetworkImage(widget.userModel.profileImageUrl!)
+                          as ImageProvider<Object>?
+                      : (widget.userModel.profileImageBase64 != null &&
+                              widget.userModel.profileImageBase64!.isNotEmpty
+                          ? MemoryImage(
+                              base64Decode(widget.userModel.profileImageBase64!),
+                            ) as ImageProvider<Object>?
+                          : null)),
+              child: _selectedImage == null &&
+                      (widget.userModel.profileImageUrl == null ||
+                          widget.userModel.profileImageUrl!.isEmpty) &&
+                      (widget.userModel.profileImageBase64 == null ||
+                          widget.userModel.profileImageBase64!.isEmpty)
+                  ? const Icon(
+                      Icons.person,
+                      size: 55,
+                      color: Color(0xffFFD166),
+                    )
+                  : null,
+            ),
           ),
         ],
       ),
     ),
-    CircleAvatar( 
-      radius: 55,
-     backgroundColor: const Color(0xff171225),
-     backgroundImage: _selectedImage != null
-    ? FileImage(_selectedImage!) as ImageProvider<Object>?
-   : (widget.userModel.profileImageUrl != null &&
-     widget.userModel.profileImageUrl!.isNotEmpty
-    ? NetworkImage(widget.userModel.profileImageUrl!)
-     as ImageProvider<Object>?
-    : (widget.userModel.profileImageBase64 != null &&
-        widget.userModel.profileImageBase64!.isNotEmpty
-            ? MemoryImage(
-     base64Decode(widget.userModel.profileImageBase64!),
-    ) as ImageProvider<Object>?
-                      : null)),
-child: _selectedImage == null &&
-        (widget.userModel.profileImageUrl == null ||
-            widget.userModel.profileImageUrl!.isEmpty) &&
-        (widget.userModel.profileImageBase64 == null ||
-            widget.userModel.profileImageBase64!.isEmpty)
-    ? const Icon(
-        Icons.person,
-        size: 55,
-        color: Color(0xffFFD166),
-            )
-           : null,
-              ),
-       
-              ],
-            ),
-          ),     
           const SizedBox(height: 24),
           TextField(
             controller: _nameController,
