@@ -4,6 +4,7 @@
 const express = require("express");
 const helmet = require("helmet");
 const multer = require("multer");
+const FileType = require("file-type");
 const crypto = require("crypto");
 
 const { initializeApp, cert, getApps } = require("firebase-admin/app");
