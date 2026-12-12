@@ -22,7 +22,7 @@ class EditProfileScreen extends StatefulWidget {
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
   File? _selectedImage;
-
+  bool _isSaving = false;
   late final TextEditingController _nameController;
   late final TextEditingController _usernameController;
   late final TextEditingController _emailController;
@@ -96,7 +96,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
-  void _saveProfile() async {
+    void _saveProfile() async {
+  if (_isSaving) return;
+
+  setState(() => _isSaving = true);
     try {
       await widget.userModel.updateProfile(
         name: _nameController.text,
@@ -114,9 +117,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           backgroundColor: Colors.green,
         ),
       );
-
-      Navigator.pop(context);
-    } catch (e) {
+   Navigator.pop(context);
+       } catch (e) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -125,9 +127,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           backgroundColor: Colors.red,
         ),
       );
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
     }
-  }
-
+    }
   @override
   Widget build(BuildContext context) {
     String lang = widget.userModel.currentLanguage;
