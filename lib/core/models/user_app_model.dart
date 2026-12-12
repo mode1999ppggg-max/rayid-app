@@ -444,10 +444,12 @@ Future<void> updateProfile({
   String? uploadedPhotoUrl;
 
   if (image != null) {
-    uploadedPhotoUrl = await uploadProfileImage(
-      image,
-      firebaseUser.uid,
-    );
+  uploadedPhotoUrl = await uploadProfileImage(
+    image,
+    firebaseUser.uid,
+  );
+
+  updates['photoUrl'] = uploadedPhotoUrl;
   }
 
   await FirebaseFirestore.instance
