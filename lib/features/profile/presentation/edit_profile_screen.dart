@@ -230,7 +230,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               foregroundColor: const Color(0xffFFD166),
               minimumSize: const Size(double.infinity, 50),
             ),
-            onPressed: _saveProfile,
+            onPressed: _isSaving ? null : _saveProfile,
             child: Text(
               AppStrings.get(lang, 'saveChanges'),
               style: const TextStyle(
