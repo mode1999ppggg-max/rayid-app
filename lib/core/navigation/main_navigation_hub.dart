@@ -35,6 +35,29 @@ class MainNavigationHubState extends State<MainNavigationHub> {
     _currentIndex = widget.initialIndex;
   }
 
+  void _openEditProfile() {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => EditProfileScreen(
+        userModel: widget.userModel,
+      ),
+    ),
+  );
+}
+
+void _openSettings() {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => SettingsScreen(
+        userModel: widget.userModel,
+        onEditProfile: _openEditProfile,
+      ),
+    ),
+  );
+}
+  
   @override
   Widget build(BuildContext context) {
   final userModel = widget.userModel;
