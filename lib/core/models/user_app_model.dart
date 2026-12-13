@@ -451,7 +451,7 @@ Future<void> updateProfile({
 
   updates['photoUrl'] = uploadedPhotoUrl;
   }
-
+  updates['photoBase64'] = FieldValue.delete();
   await FirebaseFirestore.instance
       .collection('users')
       .doc(firebaseUser.uid)
