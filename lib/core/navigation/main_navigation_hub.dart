@@ -11,7 +11,7 @@ import '../../features/games/presentation/screens/games_screen.dart';
 import '../../features/chat/presentation/chat_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
-
+import '../../features/profile/presentation/profile_screen.dart';
 class MainNavigationHub extends StatefulWidget {
   final int initialIndex;
   final UserAppModel userModel;
@@ -46,21 +46,38 @@ class MainNavigationHubState extends State<MainNavigationHub> {
       const WalletScreen(),
       GamesScreen(lang: lang),
       ChatScreen(userModel: userModel),
-      SettingsScreen(
-        userModel: userModel,
-        onEditProfile: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) =>
-                  EditProfileScreen(userModel: userModel),
-            ),
-          );
-        },
+      ProfileScreen(
+  userModel: userModel,
+  onEditProfile: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => EditProfileScreen(userModel: userModel),
       ),
-    ];
-
-    return Scaffold(
+    );
+  },
+  onOpenSettings: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => SettingsScreen(
+          userModel: userModel,
+          onEditProfile: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) =>
+                    EditProfileScreen(userModel: userModel),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  },
+),
+      
+      return Scaffold(
       body: pages[_currentIndex],
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
