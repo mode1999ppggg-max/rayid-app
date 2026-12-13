@@ -19,7 +19,8 @@ class SettingsScreen extends StatelessWidget {
     return AnimatedBuilder(
       animation: userModel,
       builder: (context, child) {
-   final String lang = userModel.currentLanguage;  
+        final String lang = userModel.currentLanguage;
+
         return Scaffold(
           appBar: AppBar(
             title: Text(AppStrings.get(lang, 'settings')),
@@ -36,13 +37,21 @@ class SettingsScreen extends StatelessWidget {
                   backgroundImage: userModel.profileImage != null
                       ? FileImage(userModel.profileImage!)
                           as ImageProvider<Object>?
-                      : (userModel.profileImageBase64 != null &&
-                              userModel.profileImageBase64!.isNotEmpty
-                          ? MemoryImage(
-                              base64Decode(userModel.profileImageBase64!),
-                            )
-                          : null),
+                      : (userModel.profileImageUrl != null &&
+                              userModel.profileImageUrl!.isNotEmpty
+                          ? NetworkImage(userModel.profileImageUrl!)
+                              as ImageProvider<Object>?
+                          : (userModel.profileImageBase64 != null &&
+                                  userModel.profileImageBase64!.isNotEmpty
+                              ? MemoryImage(
+                                  base64Decode(
+                                    userModel.profileImageBase64!,
+                                  ),
+                                )
+                              : null)),
                   child: userModel.profileImage == null &&
+                          (userModel.profileImageUrl == null ||
+                              userModel.profileImageUrl!.isEmpty) &&
                           (userModel.profileImageBase64 == null ||
                               userModel.profileImageBase64!.isEmpty)
                       ? const Icon(
