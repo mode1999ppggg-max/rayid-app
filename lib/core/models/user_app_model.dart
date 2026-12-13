@@ -440,18 +440,18 @@ Future<void> updateProfile({
   if (phone != null) {
     updates['phone'] = phone.trim();
   }
-
   String? uploadedPhotoUrl;
 
   if (image != null) {
-  uploadedPhotoUrl = await uploadProfileImage(
-    image,
-    firebaseUser.uid,
-  );
+    uploadedPhotoUrl = await uploadProfileImage(
+      image,
+      firebaseUser.uid,
+    );
 
-  updates['photoUrl'] = uploadedPhotoUrl;
+    updates['photoUrl'] = uploadedPhotoUrl;
+    updates['photoBase64'] = FieldValue.delete();
   }
-  updates['photoBase64'] = FieldValue.delete();
+
   await FirebaseFirestore.instance
       .collection('users')
       .doc(firebaseUser.uid)
