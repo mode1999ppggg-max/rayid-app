@@ -136,6 +136,15 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
 
+              Row(
+  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+  children: [
+    _buildStat('أتابعه', '0'),
+    _buildStat('متابعين', '0'),
+    _buildStat('تسجيلات الإعجاب', '0'),
+  ],
+),
+              
               const SizedBox(height: 20),
 
               OutlinedButton(
