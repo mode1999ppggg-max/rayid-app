@@ -13,6 +13,7 @@ class UserAppModel extends ChangeNotifier {
 
   String userName = 'محمد فريد';
   String userUsername = 'mohammed_rayid';
+  String userBio = '';
   String userEmail = 'mohammed@rayid.pay';
   String userPhone = '+964 770 000 0000';
   File? profileImage;
