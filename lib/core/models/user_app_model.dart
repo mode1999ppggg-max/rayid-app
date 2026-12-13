@@ -301,6 +301,7 @@ profileImageUrl = data['photoUrl'] as String?;
                 firebaseUser.email?.split('@').first ?? '');
 
         userUsername = data['username'] as String? ?? '';
+        userBio = data['bio'] as String? ?? '';
         userEmail = data['email'] as String? ??
             firebaseUser.email ?? email.trim();
         userPhone = data['phone'] as String? ?? '';
