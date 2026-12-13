@@ -206,6 +206,7 @@ Future<bool> changeLanguage(String langCode) async {
           firebaseUser.displayName ??
           '';
       userUsername = data['username'] as String? ?? '';
+      userBio = data['bio'] as String? ?? '';
       userEmail = data['email'] as String? ??
           firebaseUser.email ??
           '';
