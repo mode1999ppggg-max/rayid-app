@@ -37,6 +37,29 @@ class ProfileScreen extends StatelessWidget {
     return null;
   }
 
+  Widget _buildStat(String label, String count) {
+  return Column(
+    children: [
+      Text(
+        count,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      const SizedBox(height: 5),
+      Text(
+        label,
+        style: const TextStyle(
+          color: Colors.white70,
+          fontSize: 12,
+        ),
+      ),
+    ],
+  );
+  }
+  
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
