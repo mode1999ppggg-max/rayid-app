@@ -51,28 +51,7 @@ class MainNavigationHubState extends State<MainNavigationHub> {
     onOpenSettings: _openSettings,
   ),
 ];
-  
-  onOpenSettings: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => SettingsScreen(
-          userModel: userModel,
-          onEditProfile: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) =>
-                    EditProfileScreen(userModel: userModel),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  },
-),
-      
+    
       return Scaffold(
       body: pages[_currentIndex],
       bottomNavigationBar: Container(
