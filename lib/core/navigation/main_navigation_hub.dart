@@ -37,25 +37,21 @@ class MainNavigationHubState extends State<MainNavigationHub> {
 
   @override
   Widget build(BuildContext context) {
-    final userModel = widget.userModel;
-    final String lang = userModel.currentLanguage;
-
-    final List<Widget> pages = [
-      HomeScreen(userModel: userModel),
-      AdsRewardsScreen(lang: lang),
-      const WalletScreen(),
-      GamesScreen(lang: lang),
-      ChatScreen(userModel: userModel),
-      ProfileScreen(
-  userModel: userModel,
-  onEditProfile: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => EditProfileScreen(userModel: userModel),
-      ),
-    );
-  },
+  final userModel = widget.userModel;
+  final String lang = userModel.currentLanguage;
+  final List<Widget> pages = [
+  HomeScreen(userModel: userModel),
+  AdsRewardsScreen(lang: lang),
+  const WalletScreen(),
+  GamesScreen(lang: lang),
+  ChatScreen(userModel: userModel),
+  ProfileScreen(
+    userModel: userModel,
+    onEditProfile: _openEditProfile,
+    onOpenSettings: _openSettings,
+  ),
+];
+  
   onOpenSettings: () {
     Navigator.push(
       context,
