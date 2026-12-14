@@ -420,6 +420,7 @@ Future<void> updateProfile({
   String? username,
   String? email,
   String? phone,
+  String? bio,
   File? image,
 }) async {
   final firebaseUser = FirebaseAuth.instance.currentUser;
