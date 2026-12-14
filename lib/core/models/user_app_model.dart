@@ -432,7 +432,9 @@ Future<void> updateProfile({
   final Map<String, dynamic> updates = {
     'updatedAt': FieldValue.serverTimestamp(),
   };
-
+  if (bio != null) {
+  updates['bio'] = bio.trim();
+  }
   if (name != null) {
     updates['name'] = name.trim();
   }
