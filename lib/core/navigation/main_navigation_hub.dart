@@ -5,13 +5,12 @@ import '../models/user_app_model.dart';
 import '../localization/app_strings.dart';
 
 import '../../features/home/presentation/home_screen.dart';
-import '../../features/ads_rewards/presentation/ads_rewards_screen.dart';
 import '../../features/wallet/presentation/wallet_screen.dart';
-import '../../features/games/presentation/screens/games_screen.dart';
 import '../../features/chat/presentation/chat_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
+
 class MainNavigationHub extends StatefulWidget {
   final int initialIndex;
   final UserAppModel userModel;
@@ -32,50 +31,49 @@ class MainNavigationHubState extends State<MainNavigationHub> {
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex;
+    _currentIndex = widget.initialIndex.clamp(0, 3);
   }
 
   void _openEditProfile() {
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (_) => EditProfileScreen(
-        userModel: widget.userModel,
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => EditProfileScreen(
+          userModel: widget.userModel,
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 
-void _openSettings() {
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (_) => SettingsScreen(
-        userModel: widget.userModel,
-        onEditProfile: _openEditProfile,
+  void _openSettings() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SettingsScreen(
+          userModel: widget.userModel,
+          onEditProfile: _openEditProfile,
+        ),
       ),
-    ),
-  );
-}
-  
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-  final userModel = widget.userModel;
-  final String lang = userModel.currentLanguage;
-  final List<Widget> pages = [
-  HomeScreen(userModel: userModel),
-  AdsRewardsScreen(lang: lang),
-  const WalletScreen(),
-  GamesScreen(lang: lang),
-  ChatScreen(userModel: userModel),
-  ProfileScreen(
-    userModel: userModel,
-    onEditProfile: _openEditProfile,
-    onOpenSettings: _openSettings,
-  ),
-];
-    
-      return Scaffold(
+    final userModel = widget.userModel;
+    final String lang = userModel.currentLanguage;
+
+    final List<Widget> pages = [
+      HomeScreen(userModel: userModel),
+      const WalletScreen(),
+      ChatScreen(userModel: userModel),
+      ProfileScreen(
+        userModel: userModel,
+        onEditProfile: _openEditProfile,
+        onOpenSettings: _openSettings,
+      ),
+    ];
+
+    return Scaffold(
       body: pages[_currentIndex],
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
@@ -89,7 +87,9 @@ void _openSettings() {
         ),
         child: BottomNavigationBar(
           currentIndex: _currentIndex,
-          onTap: (index) => setState(() => _currentIndex = index),
+          onTap: (index) {
+            setState(() => _currentIndex = index);
+          },
           type: BottomNavigationBarType.fixed,
           backgroundColor: const Color(0xff0B0712),
           selectedItemColor: const Color(0xffFFD166),
@@ -105,16 +105,8 @@ void _openSettings() {
               label: AppStrings.get(lang, 'home'),
             ),
             BottomNavigationBarItem(
-              icon: const Icon(Icons.play_circle_fill_rounded),
-              label: AppStrings.get(lang, 'ads'),
-            ),
-            BottomNavigationBarItem(
               icon: const Icon(Icons.account_balance_wallet_rounded),
               label: AppStrings.get(lang, 'wallet'),
-            ),
-            BottomNavigationBarItem(
-              icon: const Icon(Icons.sports_esports_rounded),
-              label: AppStrings.get(lang, 'games'),
             ),
             BottomNavigationBarItem(
               icon: const Icon(Icons.chat_bubble_rounded),
