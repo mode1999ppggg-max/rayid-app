@@ -101,22 +101,35 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 },
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: 'settings',
-                    child: Text(
-                      isArabic
-                          ? 'الإعدادات والخصوصية'
-                          : 'Settings and privacy',
-                      style: const TextStyle(
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+         itemBuilder: (context) => [
+  PopupMenuItem(
+    value: 'wallet',
+    child: Row(
+      children: [
+        const Icon(
+          Icons.account_balance_wallet_rounded,
+          color: Color(0xffFFD166),
+        ),
+        const SizedBox(width: 10),
+        Text(
+          isArabic ? 'المحفظة' : 'Wallet',
+          style: const TextStyle(color: Colors.white),
+        ),
+      ],
+    ),
+  ),
+  PopupMenuItem(
+    value: 'settings',
+    child: Text(
+      isArabic
+          ? 'الإعدادات والخصوصية'
+          : 'Settings and privacy',
+      style: const TextStyle(
+        color: Colors.white,
+      ),
+    ),
+  ),
+],
 
           body: ListView(
             padding: const EdgeInsets.all(16),
