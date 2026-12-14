@@ -5,7 +5,6 @@ import '../models/user_app_model.dart';
 import '../localization/app_strings.dart';
 
 import '../../features/home/presentation/home_screen.dart';
-import '../../features/wallet/presentation/wallet_screen.dart';
 import '../../features/chat/presentation/chat_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
@@ -31,7 +30,7 @@ class MainNavigationHubState extends State<MainNavigationHub> {
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex.clamp(0, 3);
+    _currentIndex = widget.initialIndex.clamp(0, 2);
   }
 
   void _openEditProfile() {
@@ -64,7 +63,7 @@ class MainNavigationHubState extends State<MainNavigationHub> {
 
     final List<Widget> pages = [
       HomeScreen(userModel: userModel),
-      const WalletScreen(),
+      
       ChatScreen(userModel: userModel),
       ProfileScreen(
         userModel: userModel,
@@ -104,10 +103,7 @@ class MainNavigationHubState extends State<MainNavigationHub> {
               icon: const Icon(Icons.home_rounded),
               label: AppStrings.get(lang, 'home'),
             ),
-            BottomNavigationBarItem(
-              icon: const Icon(Icons.account_balance_wallet_rounded),
-              label: AppStrings.get(lang, 'wallet'),
-            ),
+            
             BottomNavigationBarItem(
               icon: const Icon(Icons.chat_bubble_rounded),
               label: AppStrings.get(lang, 'chat'),
