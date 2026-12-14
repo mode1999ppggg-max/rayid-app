@@ -158,7 +158,26 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ),
               ),
+                if (userModel.userBio.trim().isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Text(
+                      userModel.userBio,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
 
+              const SizedBox(height: 20),
+            
               Row(
   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
   children: [
