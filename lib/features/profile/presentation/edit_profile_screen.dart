@@ -27,7 +27,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _usernameController;
   late final TextEditingController _emailController;
   late final TextEditingController _phoneController;
-
+  
+  late final TextEditingController _bioController;
   @override
   void initState() {
     super.initState();
@@ -46,17 +47,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       text: widget.userModel.userEmail,
     );
 
-    _phoneController = TextEditingController(
-      text: widget.userModel.userPhone,
-    );
-  }
+  _phoneController = TextEditingController(
+  text: widget.userModel.userPhone,
+);
 
+_bioController = TextEditingController(
+  text: widget.userModel.userBio,
+);
+  }
   @override
   void dispose() {
     _nameController.dispose();
     _usernameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
+    _bioController.dispose();
     super.dispose();
   }
 
@@ -106,6 +111,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         username: _usernameController.text,
         email: _emailController.text,
         phone: _phoneController.text,
+        bio: _bioController.text,
         image: _selectedImage,
       );
 
@@ -203,7 +209,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               fillColor: const Color(0xff171225),
             ),
           ),
-          const SizedBox(height: 14),
+         const SizedBox(height: 14),
+TextField(
+  controller: _bioController,
+  maxLines: 3,
+  maxLength: 150,
+  style: const TextStyle(color: Colors.white),
+  decoration: const InputDecoration(
+    labelText: 'نبذة عني',
+    filled: true,
+    fillColor: Color(0xff171225),
+  ),
+),
+         const SizedBox(height: 14),
           TextField(
             controller: _emailController,
             style: const TextStyle(color: Colors.white),
