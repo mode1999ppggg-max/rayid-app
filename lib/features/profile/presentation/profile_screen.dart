@@ -89,10 +89,18 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 color: const Color(0xff171225),
                 onSelected: (value) {
-                  if (value == 'settings') {
-                    onOpenSettings();
-                  }
-                },
+  if (value == 'settings') {
+    onOpenSettings();
+  } else if (value == 'wallet') {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isArabic ? 'المحفظة قريباً' : 'Wallet coming soon',
+        ),
+      ),
+    );
+  }
+},
                 itemBuilder: (context) => [
                   PopupMenuItem(
                     value: 'settings',
