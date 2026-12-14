@@ -466,7 +466,7 @@ Future<void> updateProfile({
   if (name != null) userName = name.trim();
   if (username != null) userUsername = username.trim();
   if (phone != null) userPhone = phone.trim();
-
+  if (bio != null) userBio = bio.trim();
   if (image != null) {
     profileImageUrl = uploadedPhotoUrl;
     profileImageBase64 = null;
