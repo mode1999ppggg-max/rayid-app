@@ -10,13 +10,7 @@ final userModel = UserAppModel();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  try {
-    await MobileAds.instance.initialize().timeout(
-      const Duration(seconds: 15),
-    );
-  } catch (e) {
-    debugPrint('AdMob initialization failed: $e');
-  }
+  
   try {
     await Firebase.initializeApp(
       options: const FirebaseOptions(
