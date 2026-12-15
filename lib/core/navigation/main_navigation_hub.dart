@@ -100,35 +100,34 @@ class MainNavigationHubState extends State<MainNavigationHub> {
             fontSize: 11,
           ),
           unselectedLabelStyle: const TextStyle(fontSize: 10),
-          items: [
+                    items: [
             BottomNavigationBarItem(
               icon: const Icon(Icons.home_rounded),
               label: AppStrings.get(lang, 'home'),
             ),
-            
-            items: [
-  BottomNavigationBarItem(
-    icon: const Icon(Icons.home_rounded),
-    label: AppStrings.get(lang, 'home'),
-  ),
-  BottomNavigationBarItem(
-    icon: Container(
-      width: 42,
-      height: 34,
-      decoration: BoxDecoration(
-        color: const Color(0xff8B5CF6),
-        borderRadius: BorderRadius.circular(10),
+            BottomNavigationBarItem(
+              icon: Container(
+                width: 42,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: const Color(0xff8B5CF6),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.add_rounded,
+                  color: Colors.white,
+                  size: 30,
+                ),
+              ),
+              label: lang == 'ar' ? 'نشر' : 'Create',
+            ),
+            BottomNavigationBarItem(
+              icon: const Icon(Icons.settings_rounded),
+              label: AppStrings.get(lang, 'profile'),
+            ),
+          ],
+        ),
       ),
-      child: const Icon(
-        Icons.add_rounded,
-        color: Colors.white,
-        size: 30,
-      ),
-    ),
-    label: lang == 'ar' ? 'نشر' : 'Create',
-  ),
-  BottomNavigationBarItem(
-    icon: const Icon(Icons.settings_rounded),
-    label: AppStrings.get(lang, 'profile'),
-  ),
-],
+    );
+  }
+}
