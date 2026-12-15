@@ -81,7 +81,8 @@ class ProfileScreen extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
-                          PopupMenuButton<String>(
+           actions: [   
+            PopupMenuButton<String>(
                 icon: const Icon(
                   Icons.menu,
                   color: Colors.white,
@@ -130,8 +131,6 @@ class ProfileScreen extends StatelessWidget {
               ),
             ],
           ),
-        ),
-
           body: ListView(
             padding: const EdgeInsets.all(16),
             children: [
