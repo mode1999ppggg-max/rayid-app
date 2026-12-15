@@ -1,7 +1,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'core/models/user_app_model.dart';
 import 'core/navigation/main_navigation_hub.dart';
 import 'features/auth/presentation/auth_wrapper_screen.dart';
