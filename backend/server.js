@@ -10,11 +10,7 @@ const { initializeApp, cert, getApps } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
 
-const {
-  createAdRewardChallenge,
-  processAdMobSsvCallback,
-  getAdRewardStatus
-} = require("./ad_reward_service");
+
 
 // استقبال صور الملفات الشخصية
 const profileImageUpload = multer({
@@ -368,43 +364,6 @@ app.get("/health/firestore", asyncRoute(async (req, res) => {
   });
 }));
 
-// إنشاء تحدّي مكافأة إعلان للمستخدم المسجّل
-app.post(
-  "/ads/reward/challenge",
-  requireFirebaseAuth,
-  asyncRoute(async (req, res) => {
-    res.set("Cache-Control", "no-store");
-
-    const challenge = await createAdRewardChallenge(db, req.user.uid);
-
-    return res.status(200).json(challenge);
-  })
-);
-
-// عرض حالة مكافآت الإعلانات للمستخدم المسجّل
-app.get(
-  "/ads/reward/status",
-  requireFirebaseAuth,
-  asyncRoute(async (req, res) => {
-    res.set("Cache-Control", "no-store");
-
-    const status = await getAdRewardStatus(db, req.user.uid);
-
-    return res.status(200).json(status);
-  })
-);
-
-// استقبال تحقق Google AdMob SSV
-app.get(
-  "/ads/admob/ssv",
-  asyncRoute(async (req, res) => {
-    res.set("Cache-Control", "no-store");
-
-    const result = await processAdMobSsvCallback(db, req.originalUrl);
-
-    return res.status(200).json(result);
-  })
-);
 
 // طلب رمز استعادة كلمة المرور
 app.post(
