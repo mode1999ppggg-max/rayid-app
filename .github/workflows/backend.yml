@@ -42,7 +42,5 @@ jobs:
       - name: Check JavaScript syntax
         run: npm run check
 
-      - name: Check Ad Reward syntax
-        run: node --check ad_reward_service.js && node --check ad_reward_service.test.js
 
       
