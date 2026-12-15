@@ -5,7 +5,7 @@ import '../models/user_app_model.dart';
 import '../localization/app_strings.dart';
 
 import '../../features/home/presentation/home_screen.dart';
-import '../../features/chat/presentation/chat_screen.dart';
+
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
@@ -64,7 +64,9 @@ class MainNavigationHubState extends State<MainNavigationHub> {
     final List<Widget> pages = [
       HomeScreen(userModel: userModel),
       
-      ChatScreen(userModel: userModel),
+      const Scaffold(
+  backgroundColor: Color(0xff090711),
+),
       ProfileScreen(
         userModel: userModel,
         onEditProfile: _openEditProfile,
@@ -104,17 +106,29 @@ class MainNavigationHubState extends State<MainNavigationHub> {
               label: AppStrings.get(lang, 'home'),
             ),
             
-            BottomNavigationBarItem(
-              icon: const Icon(Icons.chat_bubble_rounded),
-              label: AppStrings.get(lang, 'chat'),
-            ),
-            BottomNavigationBarItem(
-              icon: const Icon(Icons.settings_rounded),
-              label: AppStrings.get(lang, 'profile'),
-            ),
-          ],
-        ),
+            items: [
+  BottomNavigationBarItem(
+    icon: const Icon(Icons.home_rounded),
+    label: AppStrings.get(lang, 'home'),
+  ),
+  BottomNavigationBarItem(
+    icon: Container(
+      width: 42,
+      height: 34,
+      decoration: BoxDecoration(
+        color: const Color(0xff8B5CF6),
+        borderRadius: BorderRadius.circular(10),
       ),
-    );
-  }
-}
+      child: const Icon(
+        Icons.add_rounded,
+        color: Colors.white,
+        size: 30,
+      ),
+    ),
+    label: lang == 'ar' ? 'نشر' : 'Create',
+  ),
+  BottomNavigationBarItem(
+    icon: const Icon(Icons.settings_rounded),
+    label: AppStrings.get(lang, 'profile'),
+  ),
+],
