@@ -1,8 +1,8 @@
-
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
 import 'package:image_picker/image_picker.dart';
-
+import 'package:video_player/video_player.dart';
 class CreateReelScreen extends StatefulWidget {
   const CreateReelScreen({super.key});
 
@@ -13,7 +13,8 @@ class CreateReelScreen extends StatefulWidget {
 class _CreateReelScreenState extends State<CreateReelScreen> {
   CameraController? _cameraController;
   List<CameraDescription> _cameras = [];
-
+  VideoPlayerController? _videoController;
+  bool _isVideoPreview = false;
   bool _isCameraReady = false;
   bool _isRecording = false;
   bool _flashOn = false;
@@ -169,21 +170,49 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
   }
 
   Future<void> _openGallery() async {
-    final picker = ImagePicker();
+  final picker = ImagePicker();
 
-    final video = await picker.pickVideo(
-      source: ImageSource.gallery,
-    );
+  final video = await picker.pickVideo(
+    source: ImageSource.gallery,
+  );
 
-    if (video == null || !mounted) return;
+  if (video == null || !mounted) return;
+
+  await _cameraController?.dispose();
+  _cameraController = null;
+
+  final controller = VideoPlayerController.file(
+    File(video.path),
+  );
+
+  try {
+    await controller.initialize();
+
+    if (!mounted) {
+      await controller.dispose();
+      return;
+    }
+
+    await _videoController?.dispose();
+
+    setState(() {
+      _videoController = controller;
+      _isVideoPreview = true;
+      _isCameraReady = false;
+    });
+
+    await controller.play();
+  } catch (e) {
+    await controller.dispose();
+
+    if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('تم اختيار الفيديو من المعرض'),
+        content: Text('تعذر تشغيل الفيديو'),
       ),
     );
-
-    debugPrint('Selected video: ${video.path}');
+  }
   }
 
   void _addSound() {
@@ -197,6 +226,7 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
   @override
   void dispose() {
     _cameraController?.dispose();
+    _videoController?.dispose();
     super.dispose();
   }
 
@@ -207,11 +237,20 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          if (_isCameraReady &&
-              _cameraController != null &&
-              _cameraController!.value.isInitialized)
-            CameraPreview(_cameraController!)
-          else
+          if (_isVideoPreview &&
+    _videoController != null &&
+    _videoController!.value.isInitialized)
+  Center(
+    child: AspectRatio(
+      aspectRatio: _videoController!.value.aspectRatio,
+      child: VideoPlayer(_videoController!),
+    ),
+  )
+else if (_isCameraReady &&
+    _cameraController != null &&
+    _cameraController!.value.isInitialized)
+  CameraPreview(_cameraController!)
+else
             Container(
               color: const Color(0xff090711),
               child: Center(
