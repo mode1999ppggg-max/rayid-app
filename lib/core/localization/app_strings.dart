@@ -1,14 +1,13 @@
-// Application localization strings.
-// Contains Arabic and English translations.
+
+ // Application localization strings.
+ // Contains Arabic and English translations.
 
 class AppStrings {
   static const Map<String, Map<String, String>> localizedValues = {
     'ar': {
       'appName': 'RAYID PAY',
       'home': 'الرئيسية',
-      'ads': 'الإعلانات',
       'wallet': 'المحفظة',
-      'games': 'الألعاب',
       'chat': 'الدردشة',
       'profile': 'الإعدادات',
       'goodMorning': 'مرحباً بك',
@@ -17,9 +16,7 @@ class AppStrings {
       'points': 'النقاط',
       'redeem': 'استبدال',
       'recentActivity': 'الأنشطة الأخيرة',
-      'adsRewardsCenter': 'مركز الإعلانات والمكافآت التفاعلية',
       'walletPayouts': 'المحفظة وأرباح المنصة (محاكاة)',
-      'cyberGames': 'منصة الألعاب الترفيهية',
       'communityChat': 'دردشة ومجموعات المجتمع',
       'settings': 'الإعدادات والحساب',
       'manageProfile': 'إدارة الملف الشخصي',
@@ -52,24 +49,11 @@ class AppStrings {
       'share': 'مشاركة',
       'withdrawVia': 'السحب عبر',
       'amountIQD': 'المبلغ (د.ع)',
-      'unlimitedAd': 'مكافأة تفاعلية غير محدودة',
-      'featuredAd': 'إعلان ترويجي مميز',
-      'reward': 'المكافأة',
-      'watchNow': 'تفاعل الآن',
-      'gameLudo': 'بطولة لودو السيبرانية',
-      'gameChess': 'أساتذة الشطرنج',
-      'gamePool': 'بلياردو (8 Ball Pool)',
-      'gameDomino': 'نادي الدومينو',
-      'gameBackgammon': 'لعبة الطاولة',
-      'gameRoblox': 'ساحة أركيد النيون (تحدي المنصات)',
-      'play': 'العب',
     },
     'en': {
       'appName': 'RAYID PAY',
       'home': 'Home',
-      'ads': 'Ads',
       'wallet': 'Wallet',
-      'games': 'Games',
       'chat': 'Chat',
       'profile': 'Profile',
       'goodMorning': 'Good Morning',
@@ -78,9 +62,7 @@ class AppStrings {
       'points': 'Points',
       'redeem': 'Redeem',
       'recentActivity': 'Recent Activity',
-      'adsRewardsCenter': 'Interactive Ads & Rewards Center',
       'walletPayouts': 'Wallet & Payouts (Simulation)',
-      'cyberGames': 'Cyber Games Arcade',
       'communityChat': 'Community & Chat Groups',
       'settings': 'Profile & Settings',
       'manageProfile': 'Manage Profile',
@@ -113,17 +95,6 @@ class AppStrings {
       'share': 'Share',
       'withdrawVia': 'Withdraw via',
       'amountIQD': 'Amount (IQD)',
-      'unlimitedAd': 'Unlimited Interactive Reward',
-      'featuredAd': 'Featured Promotional Ad',
-      'reward': 'Reward',
-      'watchNow': 'Interact Now',
-      'gameLudo': 'Ludo Tournament',
-      'gameChess': 'Chess Masters',
-      'gamePool': '8 Ball Pool',
-      'gameDomino': 'Domino Club',
-      'gameBackgammon': 'Backgammon',
-      'gameRoblox': 'Neon Arcade Arena (Platform Challenge)',
-      'play': 'Play',
     }
   };
 
