@@ -5,7 +5,7 @@ import '../models/user_app_model.dart';
 import '../localization/app_strings.dart';
 
 import '../../features/home/presentation/home_screen.dart';
-
+import '../../features/reels/presentation/create_reel_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
