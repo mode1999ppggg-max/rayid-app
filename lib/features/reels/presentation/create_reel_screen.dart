@@ -321,7 +321,7 @@ else
                     ),
                   ),
                 ),
-
+                if (!_isVideoPreview)
                 Positioned(
                   left: 18,
                   top: 95,
