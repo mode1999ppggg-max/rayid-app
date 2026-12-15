@@ -89,8 +89,18 @@ class MainNavigationHubState extends State<MainNavigationHub> {
         child: BottomNavigationBar(
           currentIndex: _currentIndex,
           onTap: (index) {
-            setState(() => _currentIndex = index);
-          },
+  if (index == 1) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const CreateReelScreen(),
+      ),
+    );
+    return;
+  }
+
+  setState(() => _currentIndex = index);
+},
           type: BottomNavigationBarType.fixed,
           backgroundColor: const Color(0xff0B0712),
           selectedItemColor: const Color(0xffFFD166),
