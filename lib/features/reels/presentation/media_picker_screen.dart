@@ -120,7 +120,9 @@ class _MediaPickerScreenState extends State<MediaPickerScreen> {
       });
     }
   }
-
+  Future<void> _loadMore() async {
+  await _loadAssets();
+  }
   List<AssetEntity> get _visibleAssets {
     if (_tabIndex == 1) {
       return _assets
