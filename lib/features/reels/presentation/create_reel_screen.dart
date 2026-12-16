@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
+import 'package:photo_manager/photo_manager.dart';
+import 'media_picker_screen.dart';
 class CreateReelScreen extends StatefulWidget {
   const CreateReelScreen({super.key});
 
@@ -19,7 +21,7 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
   bool _isRecording = false;
   bool _flashOn = false;
   bool _isInitializing = true;
-
+  List<AssetEntity> _selectedAssets = [];
   CameraLensDirection _lensDirection = CameraLensDirection.back;
 
   @override
@@ -170,49 +172,40 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
   }
 
   Future<void> _openGallery() async {
-  final picker = ImagePicker();
-
-  final video = await picker.pickVideo(
-    source: ImageSource.gallery,
-  );
-
-  if (video == null || !mounted) return;
+  if (_isRecording) return;
 
   await _cameraController?.dispose();
   _cameraController = null;
 
-  final controller = VideoPlayerController.file(
-    File(video.path),
+  if (!mounted) return;
+
+  setState(() {
+    _isCameraReady = false;
+    _isInitializing = true;
+  });
+
+  final selected = await Navigator.push<List<AssetEntity>>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => const MediaPickerScreen(),
+    ),
   );
 
-  try {
-    await controller.initialize();
+  if (!mounted) return;
 
-    if (!mounted) {
-      await controller.dispose();
-      return;
-    }
-
-    await _videoController?.dispose();
-
+  if (selected != null && selected.isNotEmpty) {
     setState(() {
-      _videoController = controller;
-      _isVideoPreview = true;
-      _isCameraReady = false;
+      _selectedAssets = selected;
     });
 
-    await controller.play();
-  } catch (e) {
-    await controller.dispose();
-
-    if (!mounted) return;
-
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('تعذر تشغيل الفيديو'),
+      SnackBar(
+        content: Text('تم اختيار ${selected.length} ملف'),
       ),
     );
   }
+
+  await _startCamera();
   }
 
   void _addSound() {
