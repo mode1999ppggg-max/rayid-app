@@ -20,11 +20,11 @@ class _MediaPickerScreenState extends State<MediaPickerScreen> {
   final List<AssetEntity> _selected = [];
 
   List<AssetPathEntity> _albums = [];
-
   AssetPathEntity? _currentAlbum;
 
   int _tabIndex = 0;
   int _page = 0;
+  int _galleryRequestId = 0;
 
   bool _loading = true;
   bool _loadingMore = false;
@@ -34,12 +34,25 @@ class _MediaPickerScreenState extends State<MediaPickerScreen> {
   static const int _pageSize = 60;
   static const int _maxSelection = 20;
 
+  RequestType get _requestType {
+    switch (_tabIndex) {
+      case 1:
+        return RequestType.video;
+      case 2:
+        return RequestType.image;
+      default:
+        return RequestType.common;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     _initializeGallery();
 
     _scrollController.addListener(() {
+      if (!_scrollController.hasClients) return;
+
       if (_scrollController.position.pixels >=
           _scrollController.position.maxScrollExtent - 300) {
         _loadMore();
@@ -48,41 +61,50 @@ class _MediaPickerScreenState extends State<MediaPickerScreen> {
   }
 
   Future<void> _initializeGallery() async {
+    final requestId = ++_galleryRequestId;
+
     try {
       final permission =
           await PhotoManager.requestPermissionExtend();
 
+      if (!mounted || requestId != _galleryRequestId) return;
+
       if (!permission.hasAccess) {
-        if (!mounted) return;
         setState(() => _loading = false);
         return;
       }
 
       final albums = await PhotoManager.getAssetPathList(
-        type: RequestType.common,
+        type: _requestType,
         hasAll: true,
         onlyAll: false,
       );
 
-      if (!mounted) return;
+      if (!mounted || requestId != _galleryRequestId) return;
 
-      _albums = albums;
+      setState(() {
+        _albums = albums;
+        _currentAlbum = albums.isNotEmpty ? albums.first : null;
+      });
 
-      if (albums.isNotEmpty) {
-        _currentAlbum = albums.first;
-        await _loadAssets(reset: true);
+      if (_currentAlbum != null) {
+        await _loadAssets(reset: true, requestId: requestId);
       } else {
         setState(() => _loading = false);
       }
     } catch (e) {
-      if (mounted) {
-        setState(() => _loading = false);
-      }
+      if (!mounted || requestId != _galleryRequestId) return;
+      setState(() => _loading = false);
     }
   }
 
-  Future<void> _loadAssets({bool reset = false}) async {
+  Future<void> _loadAssets({
+    bool reset = false,
+    int? requestId,
+  }) async {
     final album = _currentAlbum;
+    final activeRequestId = requestId ?? _galleryRequestId;
+
     if (album == null) return;
 
     if (reset) {
@@ -91,7 +113,7 @@ class _MediaPickerScreenState extends State<MediaPickerScreen> {
       _assets.clear();
       _loading = true;
     } else {
-      if (_loadingMore || !_hasMore) return;
+      if (_loadingMore || !_hasMore || _loading) return;
       _loadingMore = true;
     }
 
@@ -103,7 +125,11 @@ class _MediaPickerScreenState extends State<MediaPickerScreen> {
         size: _pageSize,
       );
 
-      if (!mounted) return;
+      if (!mounted ||
+          activeRequestId != _galleryRequestId ||
+          album.id != _currentAlbum?.id) {
+        return;
+      }
 
       setState(() {
         _assets.addAll(result);
@@ -113,16 +139,40 @@ class _MediaPickerScreenState extends State<MediaPickerScreen> {
         _loadingMore = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || activeRequestId != _galleryRequestId) return;
+
       setState(() {
         _loading = false;
         _loadingMore = false;
       });
     }
   }
+
   Future<void> _loadMore() async {
-  await _loadAssets();
+    await _loadAssets();
   }
+
+  Future<void> _changeTab(int index) async {
+    if (index == _tabIndex) return;
+
+    setState(() {
+      _tabIndex = index;
+      _loading = true;
+      _loadingMore = false;
+      _hasMore = true;
+      _page = 0;
+      _assets.clear();
+      _albums.clear();
+      _currentAlbum = null;
+    });
+
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
+
+    await _initializeGallery();
+  }
+
   List<AssetEntity> get _visibleAssets {
     if (_tabIndex == 1) {
       return _assets
@@ -157,27 +207,39 @@ class _MediaPickerScreenState extends State<MediaPickerScreen> {
   }
 
   void _toggleAsset(AssetEntity asset) {
-    setState(() {
-      if (_isSelected(asset)) {
+    if (_isSelected(asset)) {
+      setState(() {
         _selected.removeWhere((item) => item.id == asset.id);
+      });
+      return;
+    }
+
+    if (!_multipleSelection) {
+      setState(() {
+        _selected.clear();
+        _selected.add(asset);
+      });
+      return;
+    }
+
+    if (_selected.length >= _maxSelection) {
+      _showMessage('يمكنك اختيار 20 ملفاً كحد أقصى');
+      return;
+    }
+
+    if (asset.type == AssetType.video) {
+      final nextDuration =
+          _selectedVideoSeconds + asset.videoDuration.inSeconds;
+
+      if (nextDuration > 60) {
+        _showMessage(
+          'مجموع مدة الفيديوهات لا يمكن أن يتجاوز 60 ثانية',
+        );
         return;
       }
+    }
 
-      if (_selected.length >= _maxSelection) {
-        _showMessage('يمكنك اختيار 20 ملفاً كحد أقصى');
-        return;
-      }
-
-      if (asset.type == AssetType.video) {
-        final nextDuration =
-            _selectedVideoSeconds + asset.videoDuration.inSeconds;
-
-        if (nextDuration > 60) {
-          _showMessage('مجموع مدة الفيديوهات لا يمكن أن يتجاوز 60 ثانية');
-          return;
-        }
-      }
-
+    setState(() {
       _selected.add(asset);
     });
   }
@@ -351,9 +413,7 @@ class _MediaPickerScreenState extends State<MediaPickerScreen> {
 
           return Expanded(
             child: GestureDetector(
-              onTap: () {
-                setState(() => _tabIndex = index);
-              },
+              onTap: () => _changeTab(index),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -399,12 +459,10 @@ class _MediaPickerScreenState extends State<MediaPickerScreen> {
             fit: BoxFit.cover,
             thumbnailSize: const ThumbnailSize.square(300),
           ),
-
           if (selected)
             Container(
               color: _purple.withValues(alpha: 0.25),
             ),
-
           if (asset.type == AssetType.video)
             Positioned(
               left: 7,
@@ -423,7 +481,6 @@ class _MediaPickerScreenState extends State<MediaPickerScreen> {
                 ),
               ),
             ),
-
           Positioned(
             top: 8,
             right: 8,
@@ -520,8 +577,12 @@ class _MediaPickerScreenState extends State<MediaPickerScreen> {
               onTap: () {
                 setState(() {
                   _multipleSelection = !_multipleSelection;
+
                   if (!_multipleSelection && _selected.length > 1) {
-                    _selected.removeRange(1, _selected.length);
+                    final lastSelected = _selected.last;
+                    _selected
+                      ..clear()
+                      ..add(lastSelected);
                   }
                 });
               },
@@ -532,7 +593,9 @@ class _MediaPickerScreenState extends State<MediaPickerScreen> {
                     height: 23,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: _multipleSelection ? _pink : Colors.transparent,
+                      color: _multipleSelection
+                          ? _pink
+                          : Colors.transparent,
                       border: Border.all(
                         color: _multipleSelection
                             ? _pink
