@@ -193,21 +193,70 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
 
   if (!mounted) return;
 
-  if (selected != null && selected.isNotEmpty) {
+  if (selected == null || selected.isEmpty) {
+    await _startCamera();
+    return;
+  }
+
+  final videos = selected
+      .where((asset) => asset.type == AssetType.video)
+      .toList();
+
+  if (videos.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('يرجى اختيار فيديو')),
+    );
+    await _startCamera();
+    return;
+  }
+
+  _selectedAssets = selected;
+  await _showVideoPreview(videos.first);
+  }
+
+
+  Future<void> _showVideoPreview(AssetEntity asset) async {
+  try {
+    final file = await asset.file;
+
+    if (file == null) {
+      throw Exception('Video file not found');
+    }
+
+    await _videoController?.dispose();
+
+    final controller = VideoPlayerController.file(file);
+    _videoController = controller;
+
+    await controller.initialize();
+    await controller.setLooping(true);
+
+    if (!mounted) return;
+
     setState(() {
-      _selectedAssets = selected;
+      _isVideoPreview = true;
+      _isCameraReady = false;
+      _isInitializing = false;
+    });
+
+    await controller.play();
+  } catch (e) {
+    if (!mounted) return;
+
+    setState(() {
+      _isVideoPreview = false;
+      _isInitializing = false;
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('تم اختيار ${selected.length} ملف'),
+      const SnackBar(
+        content: Text('تعذر تشغيل معاينة الفيديو'),
       ),
     );
-  }
 
-  await _startCamera();
+    await _startCamera();
   }
-
+  }
   void _addSound() {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -335,6 +384,7 @@ else
                   ),
                 ),
 
+                if (!_isVideoPreview)
                 Positioned(
                   bottom: 25,
                   left: 0,
