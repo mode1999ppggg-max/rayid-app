@@ -797,7 +797,43 @@ app.post(
     });
   })
 );
+// Cloudflare token verification - temporary protected check
+app.get("/internal/cloudflare-check", async (req, res) => {
+  try {
+    const suppliedKey = req.get("x-internal-key");
+    const secret = process.env.OTP_HMAC_SECRET;
 
+    if (!secret || !suppliedKey ||
+        !crypto.timingSafeEqual(
+          Buffer.from(suppliedKey),
+          Buffer.from(secret)
+        )) {
+      return res.status(403).json({ success: false });
+    }
+
+    const response = await fetch(
+      "https://api.cloudflare.com/client/v4/user/tokens/verify",
+      {
+        headers: {
+          Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`
+        }
+      }
+    );
+
+    const result = await response.json();
+
+    return res.status(response.status).json({
+      success: result.success === true,
+      status: result.result?.status || null,
+      errors: result.errors || []
+    });
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: "Cloudflare verification failed"
+    });
+  }
+});
 // المسارات غير الموجودة
 app.use((req, res) => {
   res.status(404).json({
