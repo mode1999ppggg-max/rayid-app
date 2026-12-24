@@ -804,13 +804,15 @@ app.get("/internal/cloudflare-check", async (req, res) => {
     const secret = process.env.OTP_HMAC_SECRET;
 
     if (
-  !secret ||
-  !suppliedKey ||
-  !crypto.timingSafeEqual(
-    crypto.createHash("sha256").update(suppliedKey).digest(),
-    crypto.createHash("sha256").update(secret).digest()
-  )
-) {
+      !secret ||
+      !suppliedKey ||
+      !crypto.timingSafeEqual(
+        crypto.createHash("sha256").update(suppliedKey).digest(),
+        crypto.createHash("sha256").update(secret).digest()
+      )
+    ) {
+      return res.status(403).json({ success: false });
+    }
 
     const response = await fetch(
       "https://api.cloudflare.com/client/v4/user/tokens/verify",
