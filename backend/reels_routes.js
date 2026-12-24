@@ -229,13 +229,14 @@ function createReelsRouter({
         }
 
         if (video.status === "published") {
-          return res.status(200).json({
-            success: true,
-            status: "published",
-            videoUid
-          });
+  return res.status(200).json({
+    success: true,
+    status: "published",
+    videoUid,
+    playbackUrl: video.playbackUrl,
+    duration: video.duration
+  });
         }
-
         if (video.status === "failed") {
           return res.status(200).json({
             success: true,
