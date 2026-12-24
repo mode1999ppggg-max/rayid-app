@@ -5,7 +5,7 @@ const helmet = require("helmet");
 const multer = require("multer");
 const FileType = require("file-type");
 const crypto = require("crypto");
-
+const createReelsRouter = require("./reels_routes");
 const { initializeApp, cert, getApps } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
@@ -164,6 +164,15 @@ async function requireFirebaseAuth(req, res, next) {
   }
 }
 
+
+app.use(
+  "/reels",
+  createReelsRouter({
+    db,
+    Timestamp,
+    requireFirebaseAuth
+  })
+);
 function hashValue(value) {
   return crypto
     .createHmac("sha256", OTP_HMAC_SECRET)
