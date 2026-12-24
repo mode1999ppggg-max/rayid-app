@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../models/user_app_model.dart';
 import '../localization/app_strings.dart';
 
-import '../../features/home/presentation/home_screen.dart';
+import '../../features/reels/presentation/reels_feed_screen.dart';
 import '../../features/reels/presentation/create_reel_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
@@ -56,17 +56,23 @@ class MainNavigationHubState extends State<MainNavigationHub> {
     );
   }
 
+  void _openCreateReel() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const CreateReelScreen(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final userModel = widget.userModel;
-    final String lang = userModel.currentLanguage;
+    final lang = userModel.currentLanguage;
 
-    final List<Widget> pages = [
-      HomeScreen(userModel: userModel),
-      
-      const Scaffold(
-  backgroundColor: Color(0xff090711),
-),
+    final pages = [
+      const ReelsFeedScreen(),
+      const SizedBox.shrink(),
       ProfileScreen(
         userModel: userModel,
         onEditProfile: _openEditProfile,
@@ -75,45 +81,43 @@ class MainNavigationHubState extends State<MainNavigationHub> {
     ];
 
     return Scaffold(
-      body: pages[_currentIndex],
+      backgroundColor: const Color(0xff090711),
+      body: IndexedStack(
+        index: _currentIndex,
+        children: pages,
+      ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           color: Color(0xff090711),
           border: Border(
             top: BorderSide(
-              color: Color(0xff8B5CF6),
-              width: 1,
+              color: Color(0xff30263f),
+              width: 0.7,
             ),
           ),
         ),
         child: BottomNavigationBar(
           currentIndex: _currentIndex,
           onTap: (index) {
-  if (index == 1) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const CreateReelScreen(),
-      ),
-    );
-    return;
-  }
+            if (index == 1) {
+              _openCreateReel();
+              return;
+            }
 
-  setState(() => _currentIndex = index);
-},
+            setState(() {
+              _currentIndex = index;
+            });
+          },
           type: BottomNavigationBarType.fixed,
-          backgroundColor: const Color(0xff0B0712),
+          backgroundColor: const Color(0xff090711),
           selectedItemColor: const Color(0xffFFD166),
           unselectedItemColor: const Color(0xff9B8BAE),
-          selectedLabelStyle: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 11,
-          ),
-          unselectedLabelStyle: const TextStyle(fontSize: 10),
-                    items: [
-            BottomNavigationBarItem(
-              icon: const Icon(Icons.home_rounded),
-              label: AppStrings.get(lang, 'home'),
+          showUnselectedLabels: true,
+          items: [
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.play_circle_outline_rounded),
+              activeIcon: Icon(Icons.play_circle_filled_rounded),
+              label: 'ريلز',
             ),
             BottomNavigationBarItem(
               icon: Container(
@@ -132,7 +136,8 @@ class MainNavigationHubState extends State<MainNavigationHub> {
               label: lang == 'ar' ? 'نشر' : 'Create',
             ),
             BottomNavigationBarItem(
-              icon: const Icon(Icons.settings_rounded),
+              icon: const Icon(Icons.person_outline_rounded),
+              activeIcon: const Icon(Icons.person_rounded),
               label: AppStrings.get(lang, 'profile'),
             ),
           ],
