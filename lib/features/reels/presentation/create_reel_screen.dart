@@ -312,7 +312,7 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
 
       if (_isVideoPreview)
   Positioned(
-    bottom: 35,
+    bottom: 100,
     left: 24,
     right: 24,
     child: Center(
@@ -371,6 +371,7 @@ else
           SafeArea(
             child: Stack(
               children: [
+               if (!_isVideoPreview)
                 Positioned(
                   top: 12,
                   left: 0,
