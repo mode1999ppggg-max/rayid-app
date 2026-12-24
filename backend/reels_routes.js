@@ -312,9 +312,11 @@ function createReelsRouter({
             });
           }
 
-          const playbackUrl =
-            `https://videodelivery.net/${videoUid}/manifest/video.m3u8`;
+          const playbackUrl = cloudflareVideo.playback?.hls;
 
+if (!playbackUrl) {
+  throw httpError(502, "رابط تشغيل الفيديو غير متوفر");
+}
           await videoRef.update({
             status: "published",
             duration,
