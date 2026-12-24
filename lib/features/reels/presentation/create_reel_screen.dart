@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'media_picker_screen.dart';
+import 'reel_details_screen.dart';
 class CreateReelScreen extends StatefulWidget {
   const CreateReelScreen({super.key});
 
@@ -16,6 +17,7 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
   CameraController? _cameraController;
   List<CameraDescription> _cameras = [];
   VideoPlayerController? _videoController;
+  File? _previewVideoFile;
   bool _isVideoPreview = false;
   bool _isCameraReady = false;
   bool _isRecording = false;
@@ -224,7 +226,7 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
     }
 
     await _videoController?.dispose();
-
+    _previewVideoFile = file;
     final controller = VideoPlayerController.file(file);
     _videoController = controller;
 
@@ -257,7 +259,34 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
     await _startCamera();
   }
   }
-  void _addSound() {
+
+
+    Future<void> _openReelDetails() async {
+  final file = _previewVideoFile;
+  if (file == null) return;
+
+  await _videoController?.pause();
+
+  final details = await Navigator.push<Map<String, dynamic>>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => ReelDetailsScreen(videoFile: file),
+    ),
+  );
+
+  if (!mounted) return;
+
+  if (details != null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('تم تجهيز تفاصيل الفيديو. النشر غير مفعّل بعد'),
+      ),
+    );
+  }
+
+  await _videoController?.play();
+    }
+    void _addSound() {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('إضافة الصوت ستكون متاحة قريباً'),
@@ -277,9 +306,40 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
     return Scaffold(
       backgroundColor: const Color(0xff090711),
       body: Stack(
-        fit: StackFit.expand,
+        fit: StackFit.expand,      
         children: [
-          if (_isVideoPreview &&
+
+
+      if (_isVideoPreview)
+  Positioned(
+    bottom: 35,
+    left: 24,
+    right: 24,
+    child: Center(
+      child: SizedBox(
+        width: 170,
+        height: 50,
+        child: ElevatedButton(
+          onPressed: _openReelDetails,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF8B5CF6),
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(25),
+            ),
+          ),
+          child: const Text(
+            'التالي',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),    
+      if (_isVideoPreview &&
     _videoController != null &&
     _videoController!.value.isInitialized)
   Center(
