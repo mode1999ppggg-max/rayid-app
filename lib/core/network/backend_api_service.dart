@@ -291,8 +291,8 @@ class BackendApiService {
           throw Exception('فشل رفع جزء من الفيديو');
         }
 
-        final newOffset =
-            int.tryParse(newOffsetHeader ?? '');
+        final int newOffset =
+    int.tryParse(newOffsetHeader ?? '') ?? -1;
 
         if (newOffset != offset + currentChunk) {
           throw Exception('تعذر تأكيد تقدم رفع الفيديو');
