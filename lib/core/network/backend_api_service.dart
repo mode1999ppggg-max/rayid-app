@@ -170,3 +170,145 @@ class BackendApiService {
     }
   }
 }
+
+    static Future<void> uploadVideo({
+    required String uploadUrl,
+    required File videoFile,
+    void Function(double progress)? onProgress,
+  }) async {
+    const int chunkSize = 5 * 1024 * 1024;
+    const uploadTimeout = Duration(minutes: 5);
+
+    final uri = Uri.tryParse(uploadUrl);
+
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host.isEmpty) {
+      throw Exception('رابط الرفع غير صالح');
+    }
+
+    if (!await videoFile.exists()) {
+      throw Exception('ملف الفيديو غير موجود');
+    }
+
+    final int fileSize = await videoFile.length();
+
+    if (fileSize <= 0 ||
+        fileSize > 200 * 1024 * 1024) {
+      throw Exception('حجم الفيديو غير مقبول');
+    }
+
+    final client = HttpClient();
+
+    try {
+      // معرفة آخر نقطة وصل إليها الرفع
+      final headRequest = await client.openUrl(
+        'HEAD',
+        uri,
+      );
+
+      headRequest.headers.set(
+        'Tus-Resumable',
+        '1.0.0',
+      );
+
+      final headResponse = await headRequest
+          .close()
+          .timeout(uploadTimeout);
+
+      final offsetHeader =
+          headResponse.headers.value('Upload-Offset');
+
+      final lengthHeader =
+          headResponse.headers.value('Upload-Length');
+
+      await headResponse.drain();
+
+      if (headResponse.statusCode != 200 &&
+          headResponse.statusCode != 204) {
+        throw Exception('تعذر فحص حالة الرفع');
+      }
+
+      if (lengthHeader != null &&
+          int.tryParse(lengthHeader) != fileSize) {
+        throw Exception('حجم الفيديو لا يطابق رابط الرفع');
+      }
+
+      int offset = int.tryParse(offsetHeader ?? '') ?? -1;
+
+      if (offset < 0 || offset > fileSize) {
+        throw Exception('نقطة استكمال الرفع غير صالحة');
+      }
+
+      onProgress?.call(offset / fileSize);
+
+      // رفع الفيديو على أجزاء
+      while (offset < fileSize) {
+        final int remaining = fileSize - offset;
+
+        final int currentChunk =
+            remaining < chunkSize ? remaining : chunkSize;
+
+        final patchRequest = await client.openUrl(
+          'PATCH',
+          uri,
+        );
+
+        patchRequest.headers.set(
+          'Tus-Resumable',
+          '1.0.0',
+        );
+
+        patchRequest.headers.set(
+          'Upload-Offset',
+          '$offset',
+        );
+
+        patchRequest.headers.set(
+          HttpHeaders.contentTypeHeader,
+          'application/offset+octet-stream',
+        );
+
+        patchRequest.contentLength = currentChunk;
+
+        await patchRequest
+            .addStream(
+              videoFile.openRead(
+                offset,
+                offset + currentChunk,
+              ),
+            )
+            .timeout(uploadTimeout);
+
+        final response = await patchRequest
+            .close()
+            .timeout(uploadTimeout);
+
+        final newOffsetHeader =
+            response.headers.value('Upload-Offset');
+
+        await response.drain();
+
+        if (response.statusCode != 204) {
+          throw Exception('فشل رفع جزء من الفيديو');
+        }
+
+        final newOffset =
+            int.tryParse(newOffsetHeader ?? '');
+
+        if (newOffset != offset + currentChunk) {
+          throw Exception('تعذر تأكيد تقدم رفع الفيديو');
+        }
+
+        offset = newOffset;
+
+        onProgress?.call(offset / fileSize);
+      }
+    } on TimeoutException {
+      throw Exception('انتهت مهلة رفع الفيديو. حاول مجدداً');
+    } on SocketException {
+      throw Exception('انقطع الاتصال بالإنترنت');
+    } finally {
+      client.close(force: true);
+    }
+  }
