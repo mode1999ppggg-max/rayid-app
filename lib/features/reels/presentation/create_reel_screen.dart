@@ -288,11 +288,37 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
 
     if (!mounted) return;
 
-    if (details != null) {
-      _showMessage(
-        'تم تجهيز المنشور. رفع الفيديو غير مفعّل حالياً',
-      );
+    
+if (details != null) {
+  try {
+    final fileSize = await file.length();
+
+    final uploadData = await BackendApiService.post(
+      endpoint: '/reels/create-upload',
+      body: {
+        'fileSize': fileSize,
+        'caption': details['caption'] ?? '',
+        'hashtags': details['hashtags'] ?? '',
+        'visibility': details['visibility'] ?? 'عام',
+      },
+    );
+
+    final uploadUrl = uploadData['uploadUrl'];
+    final videoUid = uploadData['videoUid'];
+
+    if (uploadUrl is! String || videoUid is! String) {
+      throw Exception('بيانات رابط الرفع غير مكتملة');
     }
+
+    if (!mounted) return;
+
+    _showMessage('تم إنشاء رابط رفع الفيديو');
+  } catch (e) {
+    if (!mounted) return;
+    _showMessage('فشل إنشاء رابط الرفع: $e');
+  }
+}
+
 
     await _videoController?.play();
   }
