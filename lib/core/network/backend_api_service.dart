@@ -156,9 +156,15 @@ class BackendApiService {
       }
 
       return decoded;
-    } on TimeoutException {
+      on TimeoutException {
       throw Exception('انتهت مهلة الاتصال بالخادم. حاول مرة أخرى');
-    } on http.ClientException {
+      on http.ClientException {
       throw Exception('تعذر الاتصال بالخادم. تحقق من الإنترنت');
-    }
+      }
+
+    } 
+
   }
+  
+  
+  
