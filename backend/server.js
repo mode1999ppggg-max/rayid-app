@@ -6,6 +6,7 @@ const multer = require("multer");
 const FileType = require("file-type");
 const crypto = require("crypto");
 const createReelsRouter = require("./reels_routes");
+const createFollowRouter = require("./follow_routes");
 const { initializeApp, cert, getApps } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
@@ -168,6 +169,14 @@ async function requireFirebaseAuth(req, res, next) {
 app.use(
   "/reels",
   createReelsRouter({
+    db,
+    Timestamp,
+    requireFirebaseAuth
+  })
+);
+app.use(
+  "/follow",
+  createFollowRouter({
     db,
     Timestamp,
     requireFirebaseAuth
