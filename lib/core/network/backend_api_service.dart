@@ -1,3 +1,4 @@
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -90,6 +91,7 @@ class BackendApiService {
       );
     }
   }
+
   static Future<Map<String, dynamic>> get({
     required String endpoint,
   }) async {
@@ -97,6 +99,7 @@ class BackendApiService {
         endpoint.startsWith('//') ||
         endpoint.contains('://') ||
         endpoint.contains('..') ||
+        endpoint.contains('?') ||
         endpoint.contains('#')) {
       throw ArgumentError('مسار الطلب غير صالح');
     }
@@ -119,7 +122,7 @@ class BackendApiService {
       throw Exception('تعذر التحقق من هوية المستخدم');
     }
 
-    final uri = Uri.parse('$baseUrl$endpoint');
+    final Uri uri = Uri.parse('$baseUrl$endpoint');
 
     try {
       final response = await http
@@ -156,15 +159,14 @@ class BackendApiService {
       }
 
       return decoded;
-      on TimeoutException {
-      throw Exception('انتهت مهلة الاتصال بالخادم. حاول مرة أخرى');
-      on http.ClientException {
-      throw Exception('تعذر الاتصال بالخادم. تحقق من الإنترنت');
-      }
-
-    } 
-
+    } on TimeoutException {
+      throw Exception(
+        'انتهت مهلة الاتصال بالخادم. حاول مرة أخرى',
+      );
+    } on http.ClientException {
+      throw Exception(
+        'تعذر الاتصال بالخادم. تحقق من الإنترنت',
+      );
+    }
   }
-  
-  
-  
+}
