@@ -2,6 +2,7 @@
 "use strict";
 
 const express = require("express");
+const crypto = require("crypto");
 
 function createFollowRouter({
   db,
@@ -13,6 +14,14 @@ function createFollowRouter({
   }
 
   const router = express.Router();
+
+  // إنشاء معرّف ثابت وفريد لعلاقة المتابعة
+  function createFollowId(followerUid, followingUid) {
+    return crypto
+      .createHash("sha256")
+      .update(JSON.stringify([followerUid, followingUid]))
+      .digest("hex");
+  }
 
   // إنشاء علاقة متابعة
   router.post("/:userId", requireFirebaseAuth, async (req, res, next) => {
@@ -39,8 +48,10 @@ function createFollowRouter({
         });
       }
 
-      const followId =
-        `${encodeURIComponent(followerUid)}_${encodeURIComponent(followingUid)}`;
+      const followId = createFollowId(
+        followerUid,
+        followingUid
+      );
 
       const followRef = db.collection("follows").doc(followId);
       const targetUserRef = db.collection("users").doc(followingUid);
@@ -118,8 +129,10 @@ function createFollowRouter({
         });
       }
 
-      const followId =
-        `${encodeURIComponent(followerUid)}_${encodeURIComponent(followingUid)}`;
+      const followId = createFollowId(
+        followerUid,
+        followingUid
+      );
 
       const followRef = db.collection("follows").doc(followId);
 
