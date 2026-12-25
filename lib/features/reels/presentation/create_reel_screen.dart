@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
 import 'package:video_player/video_player.dart';
 import 'package:photo_manager/photo_manager.dart';
-
+import '../../../core/network/backend_api_service.dart';
 import 'media_picker_screen.dart';
 import 'reel_details_screen.dart';
 
