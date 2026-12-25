@@ -169,8 +169,6 @@ class BackendApiService {
       );
     }
   }
-}
-
     static Future<void> uploadVideo({
     required String uploadUrl,
     required File videoFile,
@@ -312,3 +310,4 @@ class BackendApiService {
       client.close(force: true);
     }
   }
+}
