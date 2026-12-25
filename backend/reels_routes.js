@@ -136,15 +136,33 @@ function createReelsRouter({
         }
 
         if (cloudflareResponse.status !== 201) {
-          console.error(
-            "Cloudflare TUS creation failed:",
-            cloudflareResponse.status
-          );
+  const errorText = await cloudflareResponse.text().catch(() => "");
 
-          throw httpError(
-            502,
-            "تعذر إنشاء رابط رفع الفيديو"
-          );
+  let errorDetails;
+
+  try {
+    const parsed = JSON.parse(errorText);
+
+    errorDetails = {
+      errors: parsed.errors ?? [],
+      messages: parsed.messages ?? []
+    };
+  } catch {
+    errorDetails = {
+      body: errorText.slice(0, 1000)
+    };
+  }
+
+  console.error(
+    "Cloudflare TUS creation failed:",
+    cloudflareResponse.status,
+    errorDetails
+  );
+
+  throw httpError(
+    502,
+    "تعذر إنشاء رابط رفع الفيديو"
+  );
         }
 
         const uploadUrl =
