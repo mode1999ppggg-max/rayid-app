@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
-
+import '../../../core/network/backend_api_service.dart';
 class ReelItem {
   final String id;
   final String videoUrl;
@@ -45,33 +45,75 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
   final PageController _pageController = PageController();
   final Map<int, VideoPlayerController> _controllers = {};
   final Set<String> _likedReels = {};
-
+  final List<ReelItem> _reels = [];
+bool _isLoadingReels = true;
   int _currentIndex = 0;
   bool _muted = false;
+@override
+void initState() {
+  super.initState();
 
-  @override
-  void initState() {
-    super.initState();
+  _reels.addAll(widget.reels);
+  _loadReels();
+}
 
-    if (widget.reels.isNotEmpty) {
+Future<void> _loadReels() async {
+  try {
+    final response = await BackendApiService.get(
+      endpoint: '/reels/feed',
+    );
+
+    final data = response['reels'];
+
+    final loadedReels = data is List
+        ? data.whereType<Map<String, dynamic>>().map((item) {
+            return ReelItem(
+              id: item['videoUid']?.toString() ?? '',
+              videoUrl: item['playbackUrl']?.toString() ?? '',
+              username: 'مستخدم',
+              caption: item['caption']?.toString() ?? '',
+            );
+          }).where((reel) =>
+              reel.id.isNotEmpty && reel.videoUrl.isNotEmpty).toList()
+        : <ReelItem>[];
+
+    if (!mounted) return;
+
+    setState(() {
+      _reels
+        ..clear()
+        ..addAll(loadedReels);
+      _isLoadingReels = false;
+    });
+
+    if (_reels.isNotEmpty) {
       _prepareVideo(0);
       _prepareVideo(1);
     }
+  } catch (e) {
+    debugPrint('Load reels error: $e');
+
+    if (mounted) {
+      setState(() {
+        _isLoadingReels = false;
+      });
+    }
   }
+}
 
-  Future<void> _prepareVideo(int index) async {
-    if (index < 0 || index >= widget.reels.length) return;
-    if (_controllers.containsKey(index)) return;
+Future<void> _prepareVideo(int index) async {
+  if (index < 0 || index >= _reels.length) return;
+  if (_controllers.containsKey(index)) return;
 
-    final reel = widget.reels[index];
+  final reel = _reels[index];
 
-    late VideoPlayerController controller;
+  late VideoPlayerController controller;
 
-    controller = VideoPlayerController.networkUrl(
-      Uri.parse(reel.videoUrl),
-    );
+  controller = VideoPlayerController.networkUrl(
+    Uri.parse(reel.videoUrl),
+  );
 
-    _controllers[index] = controller;
+  _controllers[index] = controller;
 
     try {
       await controller.initialize();
@@ -489,7 +531,7 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.reels.isEmpty) {
+    if (_reels.isEmpty) {
       return Scaffold(
         backgroundColor: background,
         body: SafeArea(
@@ -528,10 +570,10 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
       body: PageView.builder(
         controller: _pageController,
         scrollDirection: Axis.vertical,
-        itemCount: widget.reels.length,
+        itemCount: _reels.length,
         onPageChanged: _changePage,
         itemBuilder: (context, index) {
-          return _buildReel(widget.reels[index], index);
+        return _buildReel(_reels[index], index);
         },
       ),
     );
