@@ -531,6 +531,16 @@ Future<void> _prepareVideo(int index) async {
 
   @override
   Widget build(BuildContext context) {
+  if (_isLoadingReels) {
+  return const Scaffold(
+    backgroundColor: Color(0xFF090711),
+    body: Center(
+      child: CircularProgressIndicator(
+        color: Color(0xFF8B5CF6),
+      ),
+    ),
+  );
+  }
     if (_reels.isEmpty) {
       return Scaffold(
         backgroundColor: background,
