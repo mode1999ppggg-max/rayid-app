@@ -359,9 +359,13 @@ Future<void> _openReelDetails() async {
 
       if (!mounted) return;
 
-      if (videoPublished) {
-        _showMessage('تم نشر الفيديو بنجاح');
-      } else if (videoFailed) {
+       if (videoPublished) {
+  _showMessage('تم نشر الفيديو بنجاح');
+
+  Navigator.pop(context, true);
+  return;
+
+} else if (videoFailed) {
         _showMessage('تعذرت معالجة الفيديو');
       } else {
         _showMessage('الفيديو رُفع، لكنه ما زال قيد المعالجة');
