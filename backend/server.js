@@ -859,7 +859,13 @@ app.use((error, req, res, next) => {
   const status = Number.isInteger(error.status) ? error.status : 500;
 
   if (status >= 500) {
-  console.error("RAYID API request failed");
+  console.error("RAYID API ERROR DETAILS:", {
+  message: error.message,
+  code: error.code,
+  status: error.status,
+  path: req.originalUrl,
+  method: req.method
+});
   }
   res.status(status).json({
     success: false,
