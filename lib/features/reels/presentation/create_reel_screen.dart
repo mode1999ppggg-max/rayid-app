@@ -335,11 +335,6 @@ Future<void> _openReelDetails() async {
   await _videoController?.play();
 }
 
-
-
-    await _videoController?.play();
-  }
-
   Future<void> _backToCamera() async {
     await _videoController?.dispose();
     _videoController = null;
