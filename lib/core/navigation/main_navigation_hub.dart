@@ -26,7 +26,8 @@ class MainNavigationHub extends StatefulWidget {
 
 class MainNavigationHubState extends State<MainNavigationHub> {
   late int _currentIndex;
-int _feedVersion = 0;
+  int _feedVersion = 0;
+
   @override
   void initState() {
     super.initState();
@@ -63,13 +64,15 @@ int _feedVersion = 0;
         builder: (_) => const CreateReelScreen(),
       ),
     );
-  }
+
     if (published == true && mounted) {
       setState(() {
         _feedVersion++;
         _currentIndex = 0;
       });
     }
+  }
+
   @override
   Widget build(BuildContext context) {
     final userModel = widget.userModel;
