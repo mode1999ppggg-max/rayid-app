@@ -26,7 +26,7 @@ class MainNavigationHub extends StatefulWidget {
 
 class MainNavigationHubState extends State<MainNavigationHub> {
   late int _currentIndex;
-
+int _feedVersion = 0;
   @override
   void initState() {
     super.initState();
@@ -56,22 +56,27 @@ class MainNavigationHubState extends State<MainNavigationHub> {
     );
   }
 
-  void _openCreateReel() {
-    Navigator.push(
+  Future<void> _openCreateReel() async {
+    final published = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
         builder: (_) => const CreateReelScreen(),
       ),
     );
   }
-
+    if (published == true && mounted) {
+      setState(() {
+        _feedVersion++;
+        _currentIndex = 0;
+      });
+    }
   @override
   Widget build(BuildContext context) {
     final userModel = widget.userModel;
     final lang = userModel.currentLanguage;
 
     final pages = [
-      const ReelsFeedScreen(),
+      ReelsFeedScreen(key: ValueKey(_feedVersion)),
       const SizedBox.shrink(),
       ProfileScreen(
         userModel: userModel,
