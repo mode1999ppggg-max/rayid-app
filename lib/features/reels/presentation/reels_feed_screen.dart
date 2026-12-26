@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 import '../../../core/network/backend_api_service.dart';
+
 class ReelItem {
   final String id;
   final String videoUrl;
@@ -46,74 +47,76 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
   final Map<int, VideoPlayerController> _controllers = {};
   final Set<String> _likedReels = {};
   final List<ReelItem> _reels = [];
-bool _isLoadingReels = true;
+
+  bool _isLoadingReels = true;
   int _currentIndex = 0;
   bool _muted = false;
-@override
-void initState() {
-  super.initState();
 
-  _reels.addAll(widget.reels);
-  _loadReels();
-}
+  @override
+  void initState() {
+    super.initState();
 
-Future<void> _loadReels() async {
-  try {
-    final response = await BackendApiService.get(
-      endpoint: '/reels/feed',
-    );
+    _reels.addAll(widget.reels);
+    _loadReels();
+  }
 
-    final data = response['reels'];
+  Future<void> _loadReels() async {
+    try {
+      final response = await BackendApiService.get(
+        endpoint: '/reels/feed',
+      );
 
-    final loadedReels = data is List
-        ? data.whereType<Map<String, dynamic>>().map((item) {
-            return ReelItem(
-              id: item['videoUid']?.toString() ?? '',
-              videoUrl: item['playbackUrl']?.toString() ?? '',
-              username: 'مستخدم',
-              caption: item['caption']?.toString() ?? '',
-            );
-          }).where((reel) =>
+      final data = response['reels'];
+
+      final loadedReels = data is List
+          ? data.whereType<Map<String, dynamic>>().map((item) {
+              return ReelItem(
+                id: item['videoUid']?.toString() ?? '',
+                videoUrl: item['playbackUrl']?.toString() ?? '',
+                username: 'مستخدم',
+                caption: item['caption']?.toString() ?? '',
+              );
+            }).where((reel) =>
               reel.id.isNotEmpty && reel.videoUrl.isNotEmpty).toList()
-        : <ReelItem>[];
+          : <ReelItem>[];
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    setState(() {
-      _reels
-        ..clear()
-        ..addAll(loadedReels);
-      _isLoadingReels = false;
-    });
-
-    if (_reels.isNotEmpty) {
-      _prepareVideo(0);
-      _prepareVideo(1);
-    }
-  } catch (e) {
-    debugPrint('Load reels error: $e');
-
-    if (mounted) {
       setState(() {
+        _reels
+          ..clear()
+          ..addAll(loadedReels);
         _isLoadingReels = false;
       });
+
+      if (_reels.isNotEmpty) {
+        _prepareVideo(0);
+        _prepareVideo(1);
+      }
+    } catch (e) {
+      debugPrint('Load reels error: $e');
+
+      if (mounted) {
+        setState(() {
+          _isLoadingReels = false;
+        });
+      }
     }
   }
-}
 
-Future<void> _prepareVideo(int index) async {
-  if (index < 0 || index >= _reels.length) return;
-  if (_controllers.containsKey(index)) return;
+  Future<void> _prepareVideo(int index) async {
+    if (index < 0 || index >= _reels.length) return;
+    if (_controllers.containsKey(index)) return;
 
-  final reel = _reels[index];
+    final reel = _reels[index];
 
-  late VideoPlayerController controller;
+    late VideoPlayerController controller;
 
-  controller = VideoPlayerController.networkUrl(
-    Uri.parse(reel.videoUrl),
-  );
+    controller = VideoPlayerController.networkUrl(
+      Uri.parse(reel.videoUrl),
+    );
 
-  _controllers[index] = controller;
+    _controllers[index] = controller;
 
     try {
       await controller.initialize();
@@ -131,7 +134,6 @@ Future<void> _prepareVideo(int index) async {
       }
 
       if (mounted) setState(() {});
-
     } catch (e) {
       debugPrint('Reel video error: $e');
 
@@ -169,8 +171,8 @@ Future<void> _prepareVideo(int index) async {
 
   void _disposeOldVideos(int currentIndex) {
     final oldIndexes = _controllers.keys
-        .where((index) => index < currentIndex - 1 ||
-            index > currentIndex + 2)
+        .where((index) =>
+            index < currentIndex - 1 || index > currentIndex + 2)
         .toList();
 
     for (final index in oldIndexes) {
@@ -328,9 +330,7 @@ Future<void> _prepareVideo(int index) async {
     return Stack(
       fit: StackFit.expand,
       children: [
-        background == background
-            ? Container(color: background)
-            : const SizedBox(),
+        Container(color: background),
 
         _buildVideo(index),
 
@@ -443,14 +443,6 @@ Future<void> _prepareVideo(int index) async {
                   size: 29,
                 ),
               ),
-
-              const SizedBox(height: 19),
-
-              const Icon(
-                Icons.music_note_rounded,
-                color: gold,
-                size: 29,
-              ),
             ],
           ),
         ),
@@ -459,54 +451,14 @@ Future<void> _prepareVideo(int index) async {
           left: 17,
           right: 82,
           bottom: 34,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '@${reel.username}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(height: 9),
-
-              Text(
-                reel.caption,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                ),
-              ),
-
-              const SizedBox(height: 11),
-
-              Row(
-                children: [
-                  const Icon(
-                    Icons.music_note_rounded,
-                    color: gold,
-                    size: 16,
-                  ),
-                  const SizedBox(width: 5),
-                  Expanded(
-                    child: Text(
-                      reel.musicTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          child: Text(
+            reel.caption,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+            ),
           ),
         ),
 
@@ -531,16 +483,17 @@ Future<void> _prepareVideo(int index) async {
 
   @override
   Widget build(BuildContext context) {
-  if (_isLoadingReels) {
-  return const Scaffold(
-    backgroundColor: Color(0xFF090711),
-    body: Center(
-      child: CircularProgressIndicator(
-        color: Color(0xFF8B5CF6),
-      ),
-    ),
-  );
-  }
+    if (_isLoadingReels) {
+      return const Scaffold(
+        backgroundColor: Color(0xFF090711),
+        body: Center(
+          child: CircularProgressIndicator(
+            color: Color(0xFF8B5CF6),
+          ),
+        ),
+      );
+    }
+
     if (_reels.isEmpty) {
       return Scaffold(
         backgroundColor: background,
@@ -583,7 +536,7 @@ Future<void> _prepareVideo(int index) async {
         itemCount: _reels.length,
         onPageChanged: _changePage,
         itemBuilder: (context, index) {
-        return _buildReel(_reels[index], index);
+          return _buildReel(_reels[index], index);
         },
       ),
     );
