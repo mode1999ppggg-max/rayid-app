@@ -267,6 +267,7 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
   }
 
   
+ 
 Future<void> _openReelDetails() async {
   final file = _previewVideoFile;
 
@@ -276,21 +277,21 @@ Future<void> _openReelDetails() async {
 
   await _videoController?.pause();
 
-  final details = await Navigator.push<Map<String, dynamic>>(
-    context,
-    MaterialPageRoute(
-      builder: (_) => ReelDetailsScreen(
-        videoFile: file,
+  try {
+    // فتح صفحة تفاصيل الفيديو
+    final details = await Navigator.push<Map<String, dynamic>>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ReelDetailsScreen(
+          videoFile: file,
+        ),
       ),
-    ),
-  );
+    );
 
-  _isOpeningPage = false;
+    if (!mounted) return;
 
-  if (!mounted) return;
-
-  if (details != null) {
-    try {
+    // إذا المستخدم رجع بدون نشر
+    if (details != null) {
       final fileSize = await file.length();
 
       // المرحلة الأولى: إنشاء رابط الرفع
@@ -324,16 +325,61 @@ Future<void> _openReelDetails() async {
 
       if (!mounted) return;
 
-      _showMessage('اكتمل رفع الفيديو، جارٍ المعالجة');
-    } catch (e) {
+      _showMessage('اكتمل الرفع، نتحقق من معالجة الفيديو...');
+
+      // المرحلة الثالثة: فحص حالة الفيديو
+      var videoPublished = false;
+      var videoFailed = false;
+
+      for (var attempt = 0; attempt < 20; attempt++) {
+        try {
+          final statusData = await BackendApiService.get(
+            endpoint: '/reels/$videoUid/status',
+          );
+
+          final status = statusData['status'];
+
+          debugPrint('Reel status: $status');
+
+          if (status == 'published') {
+            videoPublished = true;
+            break;
+          }
+
+          if (status == 'failed') {
+            videoFailed = true;
+            break;
+          }
+        } catch (e) {
+          debugPrint('Status check error: $e');
+        }
+
+        await Future.delayed(const Duration(seconds: 3));
+      }
+
       if (!mounted) return;
 
+      if (videoPublished) {
+        _showMessage('تم نشر الفيديو بنجاح');
+      } else if (videoFailed) {
+        _showMessage('تعذرت معالجة الفيديو');
+      } else {
+        _showMessage('الفيديو رُفع، لكنه ما زال قيد المعالجة');
+      }
+    }
+  } catch (e) {
+    if (mounted) {
       _showMessage('فشل رفع الفيديو: $e');
     }
-  }
+  } finally {
+    _isOpeningPage = false;
 
-  await _videoController?.play();
+    if (mounted) {
+      await _videoController?.play();
+    }
+  }
 }
+
 
   Future<void> _backToCamera() async {
     await _videoController?.dispose();
