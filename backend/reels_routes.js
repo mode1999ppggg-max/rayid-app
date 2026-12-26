@@ -220,8 +220,9 @@ function createReelsRouter({
     "/:videoUid/status",
     requireFirebaseAuth,
     async (req, res, next) => {
-      try {
-        const videoUid = req.params.videoUid;
+   try {
+  console.log("REEL STATUS CHECK:", req.params.videoUid);
+     const videoUid = req.params.videoUid;
 
         if (
           typeof videoUid !== "string" ||
