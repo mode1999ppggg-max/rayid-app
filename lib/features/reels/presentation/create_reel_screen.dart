@@ -266,58 +266,75 @@ class _CreateReelScreenState extends State<CreateReelScreen> {
     }
   }
 
-  Future<void> _openReelDetails() async {
-    final file = _previewVideoFile;
+  
+Future<void> _openReelDetails() async {
+  final file = _previewVideoFile;
 
-    if (file == null || _isOpeningPage) return;
+  if (file == null || _isOpeningPage) return;
 
-    _isOpeningPage = true;
+  _isOpeningPage = true;
 
-    await _videoController?.pause();
+  await _videoController?.pause();
 
-    final details = await Navigator.push<Map<String, dynamic>>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ReelDetailsScreen(
-          videoFile: file,
-        ),
+  final details = await Navigator.push<Map<String, dynamic>>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => ReelDetailsScreen(
+        videoFile: file,
       ),
-    );
+    ),
+  );
 
-    _isOpeningPage = false;
+  _isOpeningPage = false;
 
-    if (!mounted) return;
+  if (!mounted) return;
 
-    
-if (details != null) {
-  try {
-    final fileSize = await file.length();
+  if (details != null) {
+    try {
+      final fileSize = await file.length();
 
-    final uploadData = await BackendApiService.post(
-      endpoint: '/reels/create-upload',
-      body: {
-        'fileSize': fileSize,
-        'caption': details['caption'] ?? '',
-        'hashtags': details['hashtags'] ?? '',
-        'visibility': details['visibility'] ?? 'عام',
-      },
-    );
+      // المرحلة الأولى: إنشاء رابط الرفع
+      final uploadData = await BackendApiService.post(
+        endpoint: '/reels/create-upload',
+        body: {
+          'fileSize': fileSize,
+          'caption': details['caption'] ?? '',
+          'hashtags': details['hashtags'] ?? '',
+          'visibility': details['visibility'] ?? 'عام',
+        },
+      );
 
-    final uploadUrl = uploadData['uploadUrl'];
-    final videoUid = uploadData['videoUid'];
+      final uploadUrl = uploadData['uploadUrl'];
+      final videoUid = uploadData['videoUid'];
 
-    if (uploadUrl is! String || videoUid is! String) {
-      throw Exception('بيانات رابط الرفع غير مكتملة');
+      if (uploadUrl is! String || videoUid is! String) {
+        throw Exception('بيانات رابط الرفع غير مكتملة');
+      }
+
+      // المرحلة الثانية: رفع الفيديو فعلياً
+      await BackendApiService.uploadVideo(
+        uploadUrl: uploadUrl,
+        videoFile: file,
+        onProgress: (progress) {
+          debugPrint(
+            'Video upload: ${(progress * 100).toStringAsFixed(0)}%',
+          );
+        },
+      );
+
+      if (!mounted) return;
+
+      _showMessage('اكتمل رفع الفيديو، جارٍ المعالجة');
+    } catch (e) {
+      if (!mounted) return;
+
+      _showMessage('فشل رفع الفيديو: $e');
     }
-
-    if (!mounted) return;
-
-    _showMessage('تم إنشاء رابط رفع الفيديو');
-  } catch (e) {
-    if (!mounted) return;
-    _showMessage('فشل إنشاء رابط الرفع: $e');
   }
+
+  await _videoController?.play();
 }
+
 
 
     await _videoController?.play();
