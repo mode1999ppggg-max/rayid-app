@@ -2,7 +2,7 @@
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
 const { initializeApp } = require("firebase-admin/app");
-const { getFirestore, Timestamp } = require("firebase-admin/firestore");
+const { getFirestore, Timestamp, FieldValue } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
 const crypto = require("crypto");
 
@@ -376,22 +376,79 @@ exports.completePasswordReset = onCall(
   }
 );
 
-// قراءة النقاط من الخادم
-exports.getMyPoints = onCall(async (request) => {
+// إنشاء المحفظة وقراءة أرصدتها بشكل آمن
+exports.getMyWallet = onCall(async (request) => {
   const uid = requireUser(request);
 
-  const userRef = db.collection("users").doc(uid);
-  const snapshot = await userRef.get();
+  const walletRef = db.collection("walletAccounts").doc(uid);
 
-  if (!snapshot.exists) {
-    throw new HttpsError("not-found", "الحساب غير موجود");
+  try {
+    const balances = await db.runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(walletRef);
+
+      // إنشاء المحفظة مرة واحدة فقط
+      if (!snapshot.exists) {
+        const initialWallet = {
+          freePoints: 0,
+          premiumPoints: 0,
+          creatorEarningsCents: 0,
+          earningsCurrency: "USD",
+          schemaVersion: 1,
+          createdAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp()
+        };
+
+        transaction.create(walletRef, initialWallet);
+
+        return {
+          freePoints: 0,
+          premiumPoints: 0,
+          creatorEarningsCents: 0
+        };
+      }
+
+      const wallet = snapshot.data();
+
+      const currentBalances = {
+        freePoints: wallet.freePoints,
+        premiumPoints: wallet.premiumPoints,
+        creatorEarningsCents: wallet.creatorEarningsCents
+      };
+
+      for (const [key, value] of Object.entries(currentBalances)) {
+        if (!Number.isSafeInteger(value) || value < 0) {
+          throw new HttpsError(
+            "internal",
+            "بيانات رصيد المحفظة غير صالحة"
+          );
+        }
+      }
+
+      if (
+        wallet.earningsCurrency !== "USD" ||
+        wallet.schemaVersion !== 1
+      ) {
+        throw new HttpsError(
+          "failed-precondition",
+          "إصدار المحفظة أو عملة الأرباح غير متوافق"
+        );
+      }
+
+      return currentBalances;
+    });
+
+    return balances;
+  } catch (error) {
+    if (error instanceof HttpsError) {
+      throw error;
+    }
+
+    console.error("getMyWallet failed:", error);
+
+    throw new HttpsError(
+      "internal",
+      "تعذر تحميل المحفظة حالياً"
+    );
   }
-
-  const points = snapshot.get("points");
-
-  return {
-    points: Number.isSafeInteger(points) && points >= 0
-      ? points
-      : 0
-  };
 });
+
