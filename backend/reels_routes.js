@@ -365,7 +365,7 @@ if (!playbackUrl) {
     }
   );
 
-  // جلب الريلز العامة المنشورة
+    // جلب الريلز العامة المنشورة
   router.get(
     "/feed",
     requireFirebaseAuth,
@@ -394,7 +394,18 @@ if (!playbackUrl) {
               : null
           };
         });
-          // جلب فيديوهات المستخدم صاحب الحساب
+
+        return res.status(200).json({
+          success: true,
+          reels
+        });
+      } catch (error) {
+        next(error);
+      }
+    }
+  );
+
+  // جلب فيديوهات المستخدم صاحب الحساب
   router.get(
     "/my",
     requireFirebaseAuth,
