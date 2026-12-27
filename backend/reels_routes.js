@@ -215,6 +215,113 @@ function createReelsRouter({
     }
   );
 
+  
+  // إضافة لايك للفيديو بشكل دائم
+  router.post(
+    "/:videoUid/like",
+    requireFirebaseAuth,
+    async (req, res, next) => {
+      try {
+        const videoUid = req.params.videoUid;
+
+        if (!/^[a-f0-9]{32}$/i.test(videoUid)) {
+          throw httpError(400, "معرّف الفيديو غير صالح");
+        }
+
+        const videoRef = db.collection("reels").doc(videoUid);
+        const likeRef = videoRef.collection("likes").doc(req.user.uid);
+
+        const result = await db.runTransaction(async transaction => {
+          const videoSnapshot = await transaction.get(videoRef);
+          const likeSnapshot = await transaction.get(likeRef);
+
+          if (!videoSnapshot.exists) {
+            throw httpError(404, "الفيديو غير موجود");
+          }
+
+          const video = videoSnapshot.data();
+
+          if (video.status !== "published") {
+            throw httpError(400, "لا يمكن الإعجاب بهذا الفيديو");
+          }
+
+          let likesCount = Number.isSafeInteger(video.likesCount)
+            ? video.likesCount
+            : 0;
+
+          if (!likeSnapshot.exists) {
+            likesCount += 1;
+
+            transaction.create(likeRef, {
+              uid: req.user.uid,
+              createdAt: Timestamp.now()
+            });
+
+            transaction.update(videoRef, { likesCount });
+          }
+
+          return { liked: true, likesCount };
+        });
+
+        return res.status(200).json({
+          success: true,
+          ...result
+        });
+      } catch (error) {
+        next(error);
+      }
+    }
+  );
+
+  // إلغاء اللايك
+  router.delete(
+    "/:videoUid/like",
+    requireFirebaseAuth,
+    async (req, res, next) => {
+      try {
+        const videoUid = req.params.videoUid;
+
+        if (!/^[a-f0-9]{32}$/i.test(videoUid)) {
+          throw httpError(400, "معرّف الفيديو غير صالح");
+        }
+
+        const videoRef = db.collection("reels").doc(videoUid);
+        const likeRef = videoRef.collection("likes").doc(req.user.uid);
+
+        const result = await db.runTransaction(async transaction => {
+          const videoSnapshot = await transaction.get(videoRef);
+          const likeSnapshot = await transaction.get(likeRef);
+
+          if (!videoSnapshot.exists) {
+            throw httpError(404, "الفيديو غير موجود");
+          }
+
+          const video = videoSnapshot.data();
+
+          let likesCount = Number.isSafeInteger(video.likesCount)
+            ? video.likesCount
+            : 0;
+
+          if (likeSnapshot.exists) {
+            likesCount = Math.max(0, likesCount - 1);
+
+            transaction.delete(likeRef);
+            transaction.update(videoRef, { likesCount });
+          }
+
+          return { liked: false, likesCount };
+        });
+
+        return res.status(200).json({
+          success: true,
+          ...result
+        });
+      } catch (error) {
+        next(error);
+      }
+    }
+  );
+
   // فحص حالة الفيديو والتحقق من اكتمال المعالجة
   router.get(
     "/:videoUid/status",
