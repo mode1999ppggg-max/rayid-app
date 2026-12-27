@@ -486,21 +486,32 @@ if (!playbackUrl) {
           .limit(30)
           .get();
 
-        const reels = snapshot.docs.map(doc => {
-          const data = doc.data();
+        
+const reels = await Promise.all(snapshot.docs.map(async doc => {
+  const data = doc.data();
 
-          return {
-            videoUid: data.videoUid,
-            ownerUid: data.ownerUid,
-            caption: data.caption || "",
-            hashtags: data.hashtags || [],
-            playbackUrl: data.playbackUrl,
-            duration: data.duration,
-            publishedAt: data.publishedAt
-              ? data.publishedAt.toDate().toISOString()
-              : null
-          };
-        });
+  const likeSnapshot = await doc.ref
+    .collection("likes")
+    .doc(req.user.uid)
+    .get();
+
+  return {
+    videoUid: data.videoUid,
+    ownerUid: data.ownerUid,
+    caption: data.caption || "",
+    hashtags: data.hashtags || [],
+    playbackUrl: data.playbackUrl,
+    duration: data.duration,
+    likesCount: Number.isSafeInteger(data.likesCount)
+      ? data.likesCount
+      : 0,
+    likedByMe: likeSnapshot.exists,
+    publishedAt: data.publishedAt
+      ? data.publishedAt.toDate().toISOString()
+      : null
+  };
+}));
+
 
         return res.status(200).json({
           success: true,
