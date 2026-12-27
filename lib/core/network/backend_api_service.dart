@@ -169,7 +169,56 @@ class BackendApiService {
       );
     }
   }
-    static Future<void> uploadVideo({
+
+    static Future<Map<String, dynamic>> delete({
+    required String endpoint,
+  }) async {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      throw Exception('يجب تسجيل الدخول أولاً');
+    }
+
+    final idToken = await user.getIdToken();
+
+    if (idToken == null || idToken.isEmpty) {
+      throw Exception('تعذر التحقق من هوية المستخدم');
+    }
+
+    final uri = Uri.parse('$baseUrl$endpoint');
+
+    try {
+      final response = await http
+          .delete(
+            uri,
+            headers: {
+              'Accept': 'application/json',
+              'Authorization': 'Bearer $idToken',
+            },
+          )
+          .timeout(requestTimeout);
+
+      final decoded = jsonDecode(response.body);
+
+      if (decoded is! Map<String, dynamic>) {
+        throw Exception('صيغة بيانات الخادم غير صحيحة');
+      }
+
+      if (response.statusCode < 200 ||
+          response.statusCode >= 300) {
+        throw Exception(
+          decoded['message'] ?? 'فشل تنفيذ الطلب',
+        );
+      }
+
+      return decoded;
+    } on TimeoutException {
+      throw Exception('انتهت مهلة الاتصال بالخادم');
+    } on http.ClientException {
+      throw Exception('تعذر الاتصال بالخادم');
+    }
+    }
+  static Future<void> uploadVideo({
     required String uploadUrl,
     required File videoFile,
     void Function(double progress)? onProgress,
