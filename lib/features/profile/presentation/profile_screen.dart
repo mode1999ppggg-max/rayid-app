@@ -2,7 +2,10 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+
 import '../../../core/network/backend_api_service.dart';
+import '../../reels/presentation/reels_feed_screen.dart';
+
 class ProfileScreen extends StatefulWidget {
   final dynamic userModel;
   final VoidCallback onEditProfile;
@@ -15,23 +18,31 @@ class ProfileScreen extends StatefulWidget {
     required this.onOpenSettings,
   });
 
-    @override
+  @override
   State<ProfileScreen> createState() => _ProfileScreenState();
-  }
+}
 
 class _ProfileScreenState extends State<ProfileScreen> {
-   List<Map<String, dynamic>> _myReels = [];
+  static const Color background = Color(0xff090711);
+  static const Color surface = Color(0xff171225);
+  static const Color purple = Color(0xff8B5CF6);
+  static const Color gold = Color(0xffFFD166);
+
+  List<Map<String, dynamic>> _myReels = [];
   bool _isLoadingReels = true;
   String? _reelsError;
+
   dynamic get userModel => widget.userModel;
   VoidCallback get onEditProfile => widget.onEditProfile;
   VoidCallback get onOpenSettings => widget.onOpenSettings;
-   @override
+
+  @override
   void initState() {
     super.initState();
     _loadMyReels();
   }
-    Future<void> _loadMyReels() async {
+
+  Future<void> _loadMyReels() async {
     try {
       final response = await BackendApiService.get(
         endpoint: '/reels/my',
@@ -61,18 +72,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _reelsError = error.toString();
       });
     }
-    }
+  }
+
   ImageProvider<Object>? _getProfileImage() {
     if (userModel.profileImage != null) {
       return FileImage(userModel.profileImage!);
     }
 
     final imageUrl = userModel.profileImageUrl;
+
     if (imageUrl != null && imageUrl.isNotEmpty) {
       return NetworkImage(imageUrl);
     }
 
     final imageBase64 = userModel.profileImageBase64;
+
     if (imageBase64 != null && imageBase64.isNotEmpty) {
       try {
         return MemoryImage(base64Decode(imageBase64));
@@ -84,29 +98,150 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return null;
   }
 
-  Widget _buildStat(String label, String count) {
-  return Column(
-    children: [
-      Text(
-        count,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      const SizedBox(height: 5),
-      Text(
-        label,
-        style: const TextStyle(
-          color: Colors.white70,
-          fontSize: 12,
-        ),
-      ),
-    ],
-  );
+  String _thumbnailUrl(Map<String, dynamic> reel) {
+    final videoUid = (reel['videoUid'] ?? '').toString();
+
+    return 'https://customer-amsaccrwpzgng0yn.cloudflarestream.com/'
+        '$videoUid/thumbnails/thumbnail.jpg';
   }
-  
+
+  void _openReel(int selectedIndex) {
+    final reels = _myReels
+        .where((reel) =>
+            (reel['videoUid'] ?? '').toString().isNotEmpty &&
+            (reel['playbackUrl'] ?? '').toString().isNotEmpty)
+        .map((reel) {
+          return ReelItem(
+            id: reel['videoUid'].toString(),
+            videoUrl: reel['playbackUrl'].toString(),
+            username: userModel.userUsername.toString(),
+            caption: (reel['caption'] ?? '').toString(),
+          );
+        })
+        .toList();
+
+    if (reels.isEmpty) return;
+
+    final selectedReelId =
+        (_myReels[selectedIndex]['videoUid'] ?? '').toString();
+
+    final startIndex =
+        reels.indexWhere((reel) => reel.id == selectedReelId);
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ReelsFeedScreen(
+          reels: reels,
+          initialIndex: startIndex < 0 ? 0 : startIndex,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStat(String label, String count) {
+    return Column(
+      children: [
+        Text(
+          count,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white70,
+            fontSize: 12,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildReelThumbnail(
+    Map<String, dynamic> reel,
+    int index,
+  ) {
+    final videoUid = (reel['videoUid'] ?? '').toString();
+
+    return GestureDetector(
+      onTap: () => _openReel(index),
+      child: Container(
+        color: surface,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (videoUid.isNotEmpty)
+              Image.network(
+                _thumbnailUrl(reel),
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return const Center(
+                    child: Icon(
+                      Icons.video_library_outlined,
+                      color: Colors.white54,
+                      size: 35,
+                    ),
+                  );
+                },
+                loadingBuilder: (context, child, progress) {
+                  if (progress == null) return child;
+
+                  return const Center(
+                    child: CircularProgressIndicator(
+                      color: purple,
+                      strokeWidth: 2,
+                    ),
+                  );
+                },
+              )
+            else
+              const Center(
+                child: Icon(
+                  Icons.video_library_outlined,
+                  color: Colors.white54,
+                  size: 35,
+                ),
+              ),
+
+            const Center(
+              child: Icon(
+                Icons.play_circle_outline,
+                color: Colors.white,
+                size: 38,
+              ),
+            ),
+
+            Positioned(
+              bottom: 5,
+              left: 5,
+              right: 5,
+              child: Text(
+                (reel['caption'] ?? '').toString(),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 10,
+                  shadows: [
+                    Shadow(
+                      color: Colors.black,
+                      blurRadius: 5,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -116,11 +251,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         final image = _getProfileImage();
 
         return Scaffold(
-          backgroundColor: const Color(0xff090711),
-
+          backgroundColor: background,
           appBar: AppBar(
             automaticallyImplyLeading: false,
-            backgroundColor: const Color(0xff090711),
+            backgroundColor: background,
             title: Text(
               isArabic ? 'الملف الشخصي' : 'Profile',
               style: const TextStyle(
@@ -128,13 +262,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 fontWeight: FontWeight.bold,
               ),
             ),
-           actions: [   
-            PopupMenuButton<String>(
-                icon: const Icon(
-                  Icons.menu,
-                  color: Colors.white,
-                ),
-                color: const Color(0xff171225),
+            actions: [
+              PopupMenuButton<String>(
+                icon: const Icon(Icons.menu, color: Colors.white),
+                color: surface,
                 onSelected: (value) {
                   if (value == 'settings') {
                     onOpenSettings();
@@ -142,7 +273,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
-                          isArabic ? 'المحفظة قريباً' : 'Wallet coming soon',
+                          isArabic
+                              ? 'المحفظة قريباً'
+                              : 'Wallet coming soon',
                         ),
                       ),
                     );
@@ -155,7 +288,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       children: [
                         const Icon(
                           Icons.account_balance_wallet_rounded,
-                          color: Color(0xffFFD166),
+                          color: gold,
                         ),
                         const SizedBox(width: 10),
                         Text(
@@ -186,13 +319,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Center(
                 child: CircleAvatar(
                   radius: 48,
-                  backgroundColor: const Color(0xff171225),
+                  backgroundColor: surface,
                   backgroundImage: image,
                   child: image == null
                       ? const Icon(
                           Icons.person,
                           size: 48,
-                          color: Color(0xffFFD166),
+                          color: gold,
                         )
                       : null,
                 ),
@@ -221,12 +354,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ? 'اسم المستخدم غير محدد'
                           : 'Username not set'),
                   style: const TextStyle(
-                    color: Color(0xffFFD166),
+                    color: gold,
                     fontSize: 14,
                   ),
                 ),
               ),
-                if (userModel.userBio.trim().isNotEmpty) ...[
+
+              if (userModel.userBio.trim().isNotEmpty) ...[
                 const SizedBox(height: 10),
                 Center(
                   child: Padding(
@@ -245,29 +379,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ],
 
               const SizedBox(height: 20),
-            
+
               Row(
-  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-  children: [
-    _buildStat('أتابعه', '0'),
-    _buildStat('متابعين', '0'),
-    _buildStat('تسجيلات الإعجاب', '0'),
-  ],
-),
-              
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _buildStat('أتابعه', '0'),
+                  _buildStat('متابعين', '0'),
+                  _buildStat('تسجيلات الإعجاب', '0'),
+                ],
+              ),
+
               const SizedBox(height: 20),
 
               OutlinedButton(
                 onPressed: onEditProfile,
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.white,
-                  side: const BorderSide(
-                    color: Color(0xff8B5CF6),
-                  ),
-                  minimumSize: const Size(
-                    double.infinity,
-                    46,
-                  ),
+                  side: const BorderSide(color: purple),
+                  minimumSize: const Size(double.infinity, 46),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -281,17 +410,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
               const SizedBox(height: 24),
 
-              const Divider(
-                color: Color(0xff30263f),
-              ),
-             if (_isLoadingReels)
+              const Divider(color: Color(0xff30263f)),
 
+              if (_isLoadingReels)
                 const Center(
                   child: Padding(
                     padding: EdgeInsets.all(30),
-                    child: CircularProgressIndicator(
-                      color: Color(0xff8B5CF6),
-                    ),
+                    child: CircularProgressIndicator(color: purple),
                   ),
                 )
               else if (_reelsError != null)
@@ -320,9 +445,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         },
                         child: Text(
                           isArabic ? 'إعادة المحاولة' : 'Retry',
-                          style: const TextStyle(
-                            color: Color(0xffFFD166),
-                          ),
+                          style: const TextStyle(color: gold),
                         ),
                       ),
                     ],
@@ -363,34 +486,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     childAspectRatio: 0.65,
                   ),
                   itemBuilder: (context, index) {
-                    final reel = _myReels[index];
-
-                    return Container(
-                      color: const Color(0xff171225),
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          const Icon(
-                            Icons.play_circle_outline,
-                            color: Colors.white,
-                            size: 38,
-                          ),
-                          Positioned(
-                            bottom: 5,
-                            left: 5,
-                            right: 5,
-                            child: Text(
-                              (reel['caption'] ?? '').toString(),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 10,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                    return _buildReelThumbnail(
+                      _myReels[index],
+                      index,
                     );
                   },
                 ),
