@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
+
 import '../../../core/network/backend_api_service.dart';
 
 class ReelItem {
@@ -28,10 +29,12 @@ class ReelItem {
 
 class ReelsFeedScreen extends StatefulWidget {
   final List<ReelItem> reels;
+  final int initialIndex;
 
   const ReelsFeedScreen({
     super.key,
     this.reels = const [],
+    this.initialIndex = 0,
   });
 
   @override
@@ -43,7 +46,8 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
   static const Color purple = Color(0xff8B5CF6);
   static const Color gold = Color(0xffFFD166);
 
-  final PageController _pageController = PageController();
+  late final PageController _pageController;
+
   final Map<int, VideoPlayerController> _controllers = {};
   final Set<String> _likedReels = {};
   final List<ReelItem> _reels = [];
@@ -57,7 +61,23 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
     super.initState();
 
     _reels.addAll(widget.reels);
-    _loadReels();
+
+    if (_reels.isNotEmpty) {
+      _currentIndex =
+          widget.initialIndex.clamp(0, _reels.length - 1);
+
+      _isLoadingReels = false;
+
+      _pageController = PageController(
+        initialPage: _currentIndex,
+      );
+
+      _prepareVideo(_currentIndex);
+      _prepareVideo(_currentIndex + 1);
+    } else {
+      _pageController = PageController();
+      _loadReels();
+    }
   }
 
   Future<void> _loadReels() async {
@@ -69,15 +89,17 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
       final data = response['reels'];
 
       final loadedReels = data is List
-          ? data.whereType<Map<String, dynamic>>().map((item) {
+          ? data.whereType<Map>().map((item) {
               return ReelItem(
                 id: item['videoUid']?.toString() ?? '',
                 videoUrl: item['playbackUrl']?.toString() ?? '',
                 username: 'مستخدم',
                 caption: item['caption']?.toString() ?? '',
               );
-            }).where((reel) =>
-              reel.id.isNotEmpty && reel.videoUrl.isNotEmpty).toList()
+            }).where((reel) {
+              return reel.id.isNotEmpty &&
+                  reel.videoUrl.isNotEmpty;
+            }).toList()
           : <ReelItem>[];
 
       if (!mounted) return;
@@ -86,7 +108,9 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
         _reels
           ..clear()
           ..addAll(loadedReels);
+
         _isLoadingReels = false;
+        _currentIndex = 0;
       });
 
       if (_reels.isNotEmpty) {
@@ -172,7 +196,8 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
   void _disposeOldVideos(int currentIndex) {
     final oldIndexes = _controllers.keys
         .where((index) =>
-            index < currentIndex - 1 || index > currentIndex + 2)
+            index < currentIndex - 1 ||
+            index > currentIndex + 2)
         .toList();
 
     for (final index in oldIndexes) {
@@ -184,7 +209,10 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
   Future<void> _togglePlay() async {
     final controller = _controllers[_currentIndex];
 
-    if (controller == null || !controller.value.isInitialized) return;
+    if (controller == null ||
+        !controller.value.isInitialized) {
+      return;
+    }
 
     if (controller.value.isPlaying) {
       await controller.pause();
@@ -261,7 +289,8 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
                       style: const TextStyle(color: Colors.white),
                       decoration: InputDecoration(
                         hintText: 'اكتب تعليقاً...',
-                        hintStyle: const TextStyle(color: Colors.white54),
+                        hintStyle:
+                            const TextStyle(color: Colors.white54),
                         filled: true,
                         fillColor: background,
                         border: OutlineInputBorder(
@@ -302,7 +331,8 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
   Widget _buildVideo(int index) {
     final controller = _controllers[index];
 
-    if (controller == null || !controller.value.isInitialized) {
+    if (controller == null ||
+        !controller.value.isInitialized) {
       return const Center(
         child: CircularProgressIndicator(color: gold),
       );
@@ -395,7 +425,10 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
                     ? NetworkImage(reel.avatarUrl!)
                     : null,
                 child: reel.avatarUrl == null
-                    ? const Icon(Icons.person, color: Colors.white)
+                    ? const Icon(
+                        Icons.person,
+                        color: Colors.white,
+                      )
                     : null,
               ),
 
@@ -462,7 +495,8 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
           ),
         ),
 
-        if (controller != null && controller.value.isInitialized)
+        if (controller != null &&
+            controller.value.isInitialized)
           Positioned(
             bottom: 0,
             left: 0,
