@@ -387,15 +387,6 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
               ),
               child: Row(
                 children: [
-                  const Text(
-                    'RAYID',
-                    style: TextStyle(
-                      color: gold,
-                      fontSize: 23,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 2,
-                    ),
-                  ),
                   const Spacer(),
                   IconButton(
                     onPressed: _toggleMute,
