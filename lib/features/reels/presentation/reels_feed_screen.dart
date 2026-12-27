@@ -64,8 +64,8 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
 
     if (_reels.isNotEmpty) {
       _currentIndex =
-          widget.initialIndex.clamp(0, _reels.length - 1);
-
+       _currentIndex =
+    widget.initialIndex.clamp(0, _reels.length - 1).toInt();
       _isLoadingReels = false;
 
       _pageController = PageController(
