@@ -394,8 +394,6 @@ if (!playbackUrl) {
               : null
           };
         });
-
-
           // جلب فيديوهات المستخدم صاحب الحساب
   router.get(
     "/my",
@@ -426,15 +424,6 @@ if (!playbackUrl) {
           };
         });
 
-        return res.status(200).json({
-          success: true,
-          reels
-        });
-      } catch (error) {
-        next(error);
-      }
-    }
-  );
         return res.status(200).json({
           success: true,
           reels
