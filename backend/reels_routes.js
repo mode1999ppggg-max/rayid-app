@@ -395,6 +395,46 @@ if (!playbackUrl) {
           };
         });
 
+
+          // جلب فيديوهات المستخدم صاحب الحساب
+  router.get(
+    "/my",
+    requireFirebaseAuth,
+    async (req, res, next) => {
+      try {
+        const snapshot = await db
+          .collection("reels")
+          .where("ownerUid", "==", req.user.uid)
+          .where("status", "==", "published")
+          .orderBy("publishedAt", "desc")
+          .limit(60)
+          .get();
+
+        const reels = snapshot.docs.map(doc => {
+          const data = doc.data();
+
+          return {
+            videoUid: data.videoUid,
+            ownerUid: data.ownerUid,
+            caption: data.caption || "",
+            hashtags: data.hashtags || [],
+            playbackUrl: data.playbackUrl,
+            duration: data.duration,
+            publishedAt: data.publishedAt
+              ? data.publishedAt.toDate().toISOString()
+              : null
+          };
+        });
+
+        return res.status(200).json({
+          success: true,
+          reels
+        });
+      } catch (error) {
+        next(error);
+      }
+    }
+  );
         return res.status(200).json({
           success: true,
           reels
