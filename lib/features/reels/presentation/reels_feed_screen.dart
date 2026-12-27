@@ -1,3 +1,4 @@
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -52,6 +53,7 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen>
   late final PageController _pageController;
 
   final Map<int, VideoPlayerController> _controllers = {};
+  final Map<int, Future<void>> _preparingVideos = {};
   final Set<String> _likedReels = {};
   final Set<String> _likingReels = {};
   final Map<String, int> _likeCounts = {};
@@ -125,14 +127,19 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen>
   Future<void> _resumeCurrentVideo() async {
     if (!mounted || !_isAppInForeground) return;
 
+    await _prepareVideo(_currentIndex);
+
+    if (!mounted || !_isAppInForeground) return;
+
     final controller = _controllers[_currentIndex];
 
-    if (controller == null) {
-      await _prepareVideo(_currentIndex);
-    } else if (controller.value.isInitialized) {
+    if (controller != null && controller.value.isInitialized) {
       try {
         await controller.setVolume(_muted ? 0 : 1);
-        await controller.play();
+
+        if (!controller.value.isPlaying) {
+          await controller.play();
+        }
       } catch (e) {
         debugPrint('Resume reel error: $e');
 
@@ -149,7 +156,7 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen>
 
     if (!mounted || !_isAppInForeground) return;
 
-    _prepareVideo(_currentIndex + 1);
+    unawaited(_prepareVideo(_currentIndex + 1));
 
     setState(() {});
   }
@@ -204,8 +211,8 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen>
       });
 
       if (_reels.isNotEmpty) {
-        _prepareVideo(0);
-        _prepareVideo(1);
+        unawaited(_prepareVideo(0));
+        unawaited(_prepareVideo(1));
       }
     } catch (e) {
       debugPrint('Load reels error: $e');
@@ -220,7 +227,18 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen>
 
   Future<void> _prepareVideo(int index) async {
     if (index < 0 || index >= _reels.length) return;
-    if (_controllers.containsKey(index)) return;
+
+    final existing = _controllers[index];
+
+    if (existing != null) {
+      final pending = _preparingVideos[index];
+
+      if (pending != null) {
+        await pending;
+      }
+
+      return;
+    }
 
     final reel = _reels[index];
 
@@ -230,6 +248,23 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen>
 
     _controllers[index] = controller;
 
+    late final Future<void> preparation;
+
+    preparation = _initializeVideo(index, controller).whenComplete(() {
+      if (identical(_preparingVideos[index], preparation)) {
+        _preparingVideos.remove(index);
+      }
+    });
+
+    _preparingVideos[index] = preparation;
+
+    await preparation;
+  }
+
+  Future<void> _initializeVideo(
+    int index,
+    VideoPlayerController controller,
+  ) async {
     try {
       await controller.initialize();
 
@@ -238,8 +273,17 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen>
         return;
       }
 
+      if (index < _currentIndex - 1 ||
+          index > _currentIndex + 2) {
+        _controllers.remove(index);
+        await controller.dispose();
+        return;
+      }
+
       await controller.setLooping(true);
       await controller.setVolume(_muted ? 0 : 1);
+
+      if (_controllers[index] != controller) return;
 
       if (index == _currentIndex && _isAppInForeground) {
         await controller.play();
@@ -251,30 +295,42 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen>
 
       if (_controllers[index] == controller) {
         _controllers.remove(index);
+        await controller.dispose();
       }
-
-      await controller.dispose();
 
       if (mounted) setState(() {});
     }
   }
 
+  Future<void> _pauseOtherVideos(int currentIndex) async {
+    final entries = _controllers.entries
+        .where((entry) => entry.key != currentIndex)
+        .toList();
+
+    await Future.wait(entries.map((entry) async {
+      try {
+        if (entry.key != _currentIndex &&
+            entry.value.value.isInitialized &&
+            entry.value.value.isPlaying) {
+          await entry.value.pause();
+        }
+      } catch (e) {
+        debugPrint('Pause previous reel error: $e');
+      }
+    }));
+  }
+
   Future<void> _changePage(int index) async {
+    if (index < 0 || index >= _reels.length) return;
+
     _currentIndex = index;
 
-    for (final entry in _controllers.entries) {
-      if (entry.key != index) {
-        try {
-          await entry.value.pause();
-        } catch (e) {
-          debugPrint('Pause previous reel error: $e');
-        }
-      }
-    }
+    if (mounted) setState(() {});
 
-    if (!mounted) return;
+    unawaited(_pauseOtherVideos(index));
 
-    setState(() {});
+    // تجهيز الفيديو التالي يبدأ بالتوازي مع الفيديو الحالي.
+    unawaited(_prepareVideo(index + 1));
 
     await _prepareVideo(index);
 
@@ -284,13 +340,13 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen>
 
     if (current != null && current.value.isInitialized) {
       try {
-        await current.play();
+        if (!current.value.isPlaying) {
+          await current.play();
+        }
       } catch (e) {
         debugPrint('Play current reel error: $e');
       }
     }
-
-    _prepareVideo(index + 1);
 
     _disposeOldVideos(index);
   }
@@ -298,8 +354,9 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen>
   void _disposeOldVideos(int currentIndex) {
     final oldIndexes = _controllers.keys
         .where((index) =>
-            index < currentIndex - 1 ||
-            index > currentIndex + 2)
+            (index < currentIndex - 1 ||
+                index > currentIndex + 2) &&
+            !_preparingVideos.containsKey(index))
         .toList();
 
     for (final index in oldIndexes) {
