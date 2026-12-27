@@ -538,16 +538,6 @@ router.get(
   }
 );
 
-        return res.status(200).json({
-          success: true,
-          reels
-        });
-      } catch (error) {
-        next(error);
-      }
-    }
-  );
-
   // جلب فيديوهات المستخدم صاحب الحساب
   router.get(
     "/my",
