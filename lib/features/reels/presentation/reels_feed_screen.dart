@@ -43,7 +43,8 @@ class ReelsFeedScreen extends StatefulWidget {
   State<ReelsFeedScreen> createState() => _ReelsFeedScreenState();
 }
 
-class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
+class _ReelsFeedScreenState extends State<ReelsFeedScreen>
+    with WidgetsBindingObserver {
   static const Color background = Color(0xff090711);
   static const Color purple = Color(0xff8B5CF6);
   static const Color gold = Color(0xffFFD166);
@@ -57,12 +58,15 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
   final List<ReelItem> _reels = [];
 
   bool _isLoadingReels = true;
+  bool _isAppInForeground = true;
   int _currentIndex = 0;
   bool _muted = false;
 
   @override
   void initState() {
     super.initState();
+
+    WidgetsBinding.instance.addObserver(this);
 
     _reels.addAll(widget.reels);
 
@@ -90,6 +94,64 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
       _pageController = PageController();
       _loadReels();
     }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _isAppInForeground = false;
+      _pauseVideos();
+    } else if (state == AppLifecycleState.resumed) {
+      _isAppInForeground = true;
+      _resumeCurrentVideo();
+    }
+  }
+
+  Future<void> _pauseVideos() async {
+    for (final controller in _controllers.values) {
+      try {
+        if (controller.value.isInitialized &&
+            controller.value.isPlaying) {
+          await controller.pause();
+        }
+      } catch (e) {
+        debugPrint('Pause reel error: $e');
+      }
+    }
+  }
+
+  Future<void> _resumeCurrentVideo() async {
+    if (!mounted || !_isAppInForeground) return;
+
+    final controller = _controllers[_currentIndex];
+
+    if (controller == null) {
+      await _prepareVideo(_currentIndex);
+    } else if (controller.value.isInitialized) {
+      try {
+        await controller.setVolume(_muted ? 0 : 1);
+        await controller.play();
+      } catch (e) {
+        debugPrint('Resume reel error: $e');
+
+        if (_controllers[_currentIndex] == controller) {
+          _controllers.remove(_currentIndex);
+          await controller.dispose();
+        }
+
+        if (mounted && _isAppInForeground) {
+          await _prepareVideo(_currentIndex);
+        }
+      }
+    }
+
+    if (!mounted || !_isAppInForeground) return;
+
+    _prepareVideo(_currentIndex + 1);
+
+    setState(() {});
   }
 
   Future<void> _loadReels() async {
@@ -162,9 +224,7 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
 
     final reel = _reels[index];
 
-    late VideoPlayerController controller;
-
-    controller = VideoPlayerController.networkUrl(
+    final controller = VideoPlayerController.networkUrl(
       Uri.parse(reel.videoUrl),
     );
 
@@ -181,13 +241,19 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
       await controller.setLooping(true);
       await controller.setVolume(_muted ? 0 : 1);
 
-      if (index == _currentIndex) {
+      if (index == _currentIndex && _isAppInForeground) {
         await controller.play();
       }
 
       if (mounted) setState(() {});
     } catch (e) {
       debugPrint('Reel video error: $e');
+
+      if (_controllers[index] == controller) {
+        _controllers.remove(index);
+      }
+
+      await controller.dispose();
 
       if (mounted) setState(() {});
     }
@@ -198,7 +264,11 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
 
     for (final entry in _controllers.entries) {
       if (entry.key != index) {
-        await entry.value.pause();
+        try {
+          await entry.value.pause();
+        } catch (e) {
+          debugPrint('Pause previous reel error: $e');
+        }
       }
     }
 
@@ -208,12 +278,16 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
 
     await _prepareVideo(index);
 
-    if (!mounted) return;
+    if (!mounted || !_isAppInForeground) return;
 
     final current = _controllers[index];
 
     if (current != null && current.value.isInitialized) {
-      await current.play();
+      try {
+        await current.play();
+      } catch (e) {
+        debugPrint('Play current reel error: $e');
+      }
     }
 
     _prepareVideo(index + 1);
@@ -238,7 +312,8 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
     final controller = _controllers[_currentIndex];
 
     if (controller == null ||
-        !controller.value.isInitialized) {
+        !controller.value.isInitialized ||
+        !_isAppInForeground) {
       return;
     }
 
@@ -667,6 +742,8 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+
     _pageController.dispose();
 
     for (final controller in _controllers.values) {
