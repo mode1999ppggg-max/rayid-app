@@ -473,45 +473,70 @@ if (!playbackUrl) {
   );
 
     // جلب الريلز العامة المنشورة
-  router.get(
-    "/feed",
-    requireFirebaseAuth,
-    async (req, res, next) => {
-      try {
-        const snapshot = await db
-          .collection("reels")
-          .where("status", "==", "published")
-          .where("visibility", "==", "عام")
-          .orderBy("publishedAt", "desc")
-          .limit(30)
-          .get();
+router.get(
+  "/feed",
+  requireFirebaseAuth,
+  async (req, res, next) => {
+    const startedAt = Date.now();
 
-        
-const reels = await Promise.all(snapshot.docs.map(async doc => {
-  const data = doc.data();
+    try {
+      const snapshot = await db
+        .collection("reels")
+        .where("status", "==", "published")
+        .where("visibility", "==", "عام")
+        .orderBy("publishedAt", "desc")
+        .limit(30)
+        .get();
 
-  const likeSnapshot = await doc.ref
-    .collection("likes")
-    .doc(req.user.uid)
-    .get();
+      const queryTime = Date.now() - startedAt;
 
-  return {
-    videoUid: data.videoUid,
-    ownerUid: data.ownerUid,
-    caption: data.caption || "",
-    hashtags: data.hashtags || [],
-    playbackUrl: data.playbackUrl,
-    duration: data.duration,
-    likesCount: Number.isSafeInteger(data.likesCount)
-      ? data.likesCount
-      : 0,
-    likedByMe: likeSnapshot.exists,
-    publishedAt: data.publishedAt
-      ? data.publishedAt.toDate().toISOString()
-      : null
-  };
-}));
+      const likeRefs = snapshot.docs.map(doc =>
+        doc.ref.collection("likes").doc(req.user.uid)
+      );
 
+      const likeSnapshots = likeRefs.length > 0
+        ? await db.getAll(...likeRefs)
+        : [];
+
+      const likesTime = Date.now() - startedAt - queryTime;
+
+      const reels = snapshot.docs.map((doc, index) => {
+        const data = doc.data();
+
+        return {
+          videoUid: data.videoUid,
+          ownerUid: data.ownerUid,
+          caption: data.caption || "",
+          hashtags: data.hashtags || [],
+          playbackUrl: data.playbackUrl,
+          duration: data.duration,
+          likesCount: Number.isSafeInteger(data.likesCount)
+            ? data.likesCount
+            : 0,
+          likedByMe: likeSnapshots[index].exists,
+          publishedAt: data.publishedAt
+            ? data.publishedAt.toDate().toISOString()
+            : null
+        };
+      });
+
+      console.log(
+        `[REELS PERF] Feed query: ${queryTime} ms | ` +
+        `Likes batch: ${likesTime} ms | ` +
+        `Total: ${Date.now() - startedAt} ms | ` +
+        `Count: ${reels.length}`
+      );
+
+      return res.status(200).json({
+        success: true,
+        reels
+      });
+    } catch (error) {
+      console.error("[REELS FEED ERROR]", error);
+      next(error);
+    }
+  }
+);
 
         return res.status(200).json({
           success: true,
