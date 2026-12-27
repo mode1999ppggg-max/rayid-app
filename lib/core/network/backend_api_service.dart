@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 
@@ -15,12 +16,7 @@ class BackendApiService {
     required String endpoint,
     required Map<String, dynamic> body,
   }) async {
-    if (!endpoint.startsWith('/') ||
-        endpoint.startsWith('//') ||
-        endpoint.contains('://') ||
-        endpoint.contains('..') ||
-        endpoint.contains('?') ||
-        endpoint.contains('#')) {
+    if (!_isValidEndpoint(endpoint)) {
       throw ArgumentError('مسار الطلب غير صالح');
     }
 
@@ -95,12 +91,7 @@ class BackendApiService {
   static Future<Map<String, dynamic>> get({
     required String endpoint,
   }) async {
-    if (!endpoint.startsWith('/') ||
-        endpoint.startsWith('//') ||
-        endpoint.contains('://') ||
-        endpoint.contains('..') ||
-        endpoint.contains('?') ||
-        endpoint.contains('#')) {
+    if (!_isValidEndpoint(endpoint)) {
       throw ArgumentError('مسار الطلب غير صالح');
     }
 
@@ -170,22 +161,32 @@ class BackendApiService {
     }
   }
 
-    static Future<Map<String, dynamic>> delete({
+  static Future<Map<String, dynamic>> delete({
     required String endpoint,
   }) async {
+    if (!_isValidEndpoint(endpoint)) {
+      throw ArgumentError('مسار الطلب غير صالح');
+    }
+
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) {
       throw Exception('يجب تسجيل الدخول أولاً');
     }
 
-    final idToken = await user.getIdToken();
+    final String? idToken;
+
+    try {
+      idToken = await user.getIdToken();
+    } catch (_) {
+      throw Exception('تعذر التحقق من هوية المستخدم');
+    }
 
     if (idToken == null || idToken.isEmpty) {
       throw Exception('تعذر التحقق من هوية المستخدم');
     }
 
-    final uri = Uri.parse('$baseUrl$endpoint');
+    final Uri uri = Uri.parse('$baseUrl$endpoint');
 
     try {
       final response = await http
@@ -198,7 +199,13 @@ class BackendApiService {
           )
           .timeout(requestTimeout);
 
-      final decoded = jsonDecode(response.body);
+      final dynamic decoded;
+
+      try {
+        decoded = jsonDecode(response.body);
+      } on FormatException {
+        throw Exception('استجابة غير صالحة من الخادم');
+      }
 
       if (decoded is! Map<String, dynamic>) {
         throw Exception('صيغة بيانات الخادم غير صحيحة');
@@ -206,8 +213,12 @@ class BackendApiService {
 
       if (response.statusCode < 200 ||
           response.statusCode >= 300) {
+        final message = decoded['message'];
+
         throw Exception(
-          decoded['message'] ?? 'فشل تنفيذ الطلب',
+          message is String && message.isNotEmpty
+              ? message
+              : 'فشل تنفيذ الطلب',
         );
       }
 
@@ -217,7 +228,17 @@ class BackendApiService {
     } on http.ClientException {
       throw Exception('تعذر الاتصال بالخادم');
     }
-    }
+  }
+
+  static bool _isValidEndpoint(String endpoint) {
+    return endpoint.startsWith('/') &&
+        !endpoint.startsWith('//') &&
+        !endpoint.contains('://') &&
+        !endpoint.contains('..') &&
+        !endpoint.contains('?') &&
+        !endpoint.contains('#');
+  }
+
   static Future<void> uploadVideo({
     required String uploadUrl,
     required File videoFile,
@@ -341,7 +362,7 @@ class BackendApiService {
         }
 
         final int newOffset =
-    int.tryParse(newOffsetHeader ?? '') ?? -1;
+            int.tryParse(newOffsetHeader ?? '') ?? -1;
 
         if (newOffset != offset + currentChunk) {
           throw Exception('تعذر تأكيد تقدم رفع الفيديو');
