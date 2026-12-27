@@ -14,6 +14,7 @@ class ReelItem {
   final String? avatarUrl;
   final int likes;
   final int comments;
+  final bool likedByMe;
 
   const ReelItem({
     required this.id,
@@ -24,6 +25,7 @@ class ReelItem {
     this.avatarUrl,
     this.likes = 0,
     this.comments = 0,
+    this.likedByMe = false,
   });
 }
 
@@ -50,6 +52,8 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
 
   final Map<int, VideoPlayerController> _controllers = {};
   final Set<String> _likedReels = {};
+  final Set<String> _likingReels = {};
+  final Map<String, int> _likeCounts = {};
   final List<ReelItem> _reels = [];
 
   bool _isLoadingReels = true;
@@ -62,10 +66,18 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
 
     _reels.addAll(widget.reels);
 
+    for (final reel in _reels) {
+      _likeCounts[reel.id] = reel.likes;
+
+      if (reel.likedByMe) {
+        _likedReels.add(reel.id);
+      }
+    }
+
     if (_reels.isNotEmpty) {
       _currentIndex =
-       _currentIndex =
-    widget.initialIndex.clamp(0, _reels.length - 1).toInt();
+          widget.initialIndex.clamp(0, _reels.length - 1).toInt();
+
       _isLoadingReels = false;
 
       _pageController = PageController(
@@ -95,6 +107,11 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
                 videoUrl: item['playbackUrl']?.toString() ?? '',
                 username: 'مستخدم',
                 caption: item['caption']?.toString() ?? '',
+                likes: int.tryParse(
+                      item['likesCount']?.toString() ?? '',
+                    ) ??
+                    0,
+                likedByMe: item['likedByMe'] == true,
               );
             }).where((reel) {
               return reel.id.isNotEmpty &&
@@ -108,6 +125,17 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
         _reels
           ..clear()
           ..addAll(loadedReels);
+
+        _likedReels.clear();
+        _likeCounts.clear();
+
+        for (final reel in loadedReels) {
+          _likeCounts[reel.id] = reel.likes;
+
+          if (reel.likedByMe) {
+            _likedReels.add(reel.id);
+          }
+        }
 
         _isLoadingReels = false;
         _currentIndex = 0;
@@ -235,14 +263,80 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
     if (mounted) setState(() {});
   }
 
-  void _toggleLike(ReelItem reel) {
+  Future<void> _toggleLike(ReelItem reel) async {
+    if (_likingReels.contains(reel.id)) return;
+
+    final bool wasLiked = _likedReels.contains(reel.id);
+    final int oldCount = _likeCounts[reel.id] ?? reel.likes;
+
+    final bool newLiked = !wasLiked;
+    final int newCount = newLiked
+        ? oldCount + 1
+        : (oldCount > 0 ? oldCount - 1 : 0);
+
     setState(() {
-      if (_likedReels.contains(reel.id)) {
-        _likedReels.remove(reel.id);
-      } else {
+      _likingReels.add(reel.id);
+      _likeCounts[reel.id] = newCount;
+
+      if (newLiked) {
         _likedReels.add(reel.id);
+      } else {
+        _likedReels.remove(reel.id);
       }
     });
+
+    try {
+      final response = newLiked
+          ? await BackendApiService.post(
+              endpoint: '/reels/${reel.id}/like',
+              body: {},
+            )
+          : await BackendApiService.delete(
+              endpoint: '/reels/${reel.id}/like',
+            );
+
+      if (!mounted) return;
+
+      final serverCount = int.tryParse(
+        response['likesCount']?.toString() ?? '',
+      );
+
+      setState(() {
+        if (response['liked'] is bool) {
+          if (response['liked'] == true) {
+            _likedReels.add(reel.id);
+          } else {
+            _likedReels.remove(reel.id);
+          }
+        }
+
+        _likeCounts[reel.id] = serverCount ?? newCount;
+        _likingReels.remove(reel.id);
+      });
+    } catch (e) {
+      debugPrint('Like request error: $e');
+
+      if (!mounted) return;
+
+      setState(() {
+        _likeCounts[reel.id] = oldCount;
+
+        if (wasLiked) {
+          _likedReels.add(reel.id);
+        } else {
+          _likedReels.remove(reel.id);
+        }
+
+        _likingReels.remove(reel.id);
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('تعذر تحديث الإعجاب. حاول مرة أخرى'),
+          backgroundColor: purple,
+        ),
+      );
+    }
   }
 
   void _openComments(ReelItem reel) {
@@ -355,6 +449,8 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
 
   Widget _buildReel(ReelItem reel, int index) {
     final bool liked = _likedReels.contains(reel.id);
+    final int likeCount = _likeCounts[reel.id] ?? reel.likes;
+    final bool isLiking = _likingReels.contains(reel.id);
     final controller = _controllers[index];
 
     return Stack(
@@ -426,7 +522,9 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
               const SizedBox(height: 23),
 
               IconButton(
-                onPressed: () => _toggleLike(reel),
+                onPressed: isLiking
+                    ? null
+                    : () => _toggleLike(reel),
                 icon: Icon(
                   liked
                       ? Icons.favorite_rounded
@@ -437,7 +535,7 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen> {
               ),
 
               Text(
-                '${reel.likes + (liked ? 1 : 0)}',
+                '$likeCount',
                 style: const TextStyle(color: Colors.white),
               ),
 
