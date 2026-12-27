@@ -162,10 +162,19 @@ class _ReelsFeedScreenState extends State<ReelsFeedScreen>
   }
 
   Future<void> _loadReels() async {
-    try {
-      final response = await BackendApiService.get(
-        endpoint: '/reels/feed',
-      );
+  try {
+    final feedStopwatch = Stopwatch()..start();
+
+    debugPrint('[REELS PERF] Feed request started');
+
+    final response = await BackendApiService.get(
+      endpoint: '/reels/feed',
+    );
+
+    debugPrint(
+      '[REELS PERF] Feed response: '
+      '${feedStopwatch.elapsedMilliseconds} ms',
+    );
 
       final data = response['reels'];
 
