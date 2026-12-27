@@ -389,25 +389,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
 
-              const SizedBox(height: 20),
-
-              OutlinedButton(
-                onPressed: onEditProfile,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: const BorderSide(color: purple),
-                  minimumSize: const Size(double.infinity, 46),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: Text(
-                  isArabic
-                      ? 'تعديل الملف الشخصي'
-                      : 'Edit profile',
-                ),
-              ),
-
+              
               const SizedBox(height: 24),
 
               const Divider(color: Color(0xff30263f)),
