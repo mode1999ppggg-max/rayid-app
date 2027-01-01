@@ -1,0 +1,21 @@
+# Flutter
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub/
+build/
+
+# Android
+android/.gradle/
+android/local.properties
+android/**/build/
+android/hs_err_pid*
+android/replay_pid*
+
+# IDE
+.idea/
+*.iml
+
+# Environment
+.env
