@@ -513,6 +513,9 @@ router.get(
           likesCount: Number.isSafeInteger(data.likesCount)
             ? data.likesCount
             : 0,
+          commentsCount: Number.isSafeInteger(data.commentsCount)
+            ? Math.max(0, data.commentsCount)
+            : 0,
           likedByMe: likeSnapshots[index].exists,
           publishedAt: data.publishedAt
             ? data.publishedAt.toDate().toISOString()
